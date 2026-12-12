@@ -90,11 +90,11 @@ export function parseCursor(text: string | undefined): CallCursor | undefined {
   return dot === -1 || !Number.isSafeInteger(at) || id.length === 0 ? undefined : { at, id };
 }
 
-function olderLink(path: string, older: CallCursor | undefined): Html {
+function olderLink(path: string, older: CallCursor | undefined, label: string): Html {
   return older === undefined
     ? html`<p class="card-note trail-end">This is the whole trail kept for these calls.</p>`
     : html`<p class="trail-end">
-        <a class="button small" href="${path}?before=${cursorParameter(older)}">Older calls</a>
+        <a class="button small" href="${path}?before=${cursorParameter(older)}">${label}</a>
       </p>`;
 }
 
@@ -156,7 +156,8 @@ export function callHistoryPage(view: CallHistoryView): ConsolePage {
         'Newest first, 50 at a time. Results are never stored; the arguments are, scrubbed of every injected value.',
       )}
       <section class="card flush">
-        ${renderCallTable(view.calls)} ${olderLink(callsPath(view.targetId), view.older)}
+        ${renderCallTable(view.calls)}
+        ${olderLink(callsPath(view.targetId), view.older, 'Older calls')}
       </section>`,
     returnTo: callsPath(view.targetId),
   };
@@ -206,7 +207,7 @@ export function writesPage(view: WritesView): ConsolePage {
       )}
       <section class="card flush">
         ${renderTrailTable(view.calls, 'No write has been recorded.')}
-        ${olderLink(WRITES_PATH, view.older)}
+        ${olderLink(WRITES_PATH, view.older, 'Older writes')}
       </section>`,
     returnTo: WRITES_PATH,
   };
