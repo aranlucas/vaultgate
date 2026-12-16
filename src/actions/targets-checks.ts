@@ -25,14 +25,14 @@ import {
   type TargetRow,
 } from './targets-schemas.ts';
 
+import type { Lookup } from '../net/ip-ranges.ts';
+import type { ItemSummary, VaultClient } from '../vault/client.ts';
 import type {
   AnyConnectorSchemas,
   CredentialField,
   Endpoint,
   TargetDocuments,
 } from './connectors/connector.ts';
-import type { Lookup } from '../net/ip-ranges.ts';
-import type { ItemSummary, VaultClient } from '../vault/client.ts';
 
 export interface CheckDependencies {
   readonly vault: VaultClient;

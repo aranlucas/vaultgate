@@ -52,6 +52,23 @@ function destinationFields(): readonly string[] {
 }
 
 describe('the http form’s private trust', () => {
+  it('saves and shows response query redaction for later edits', async () => {
+    const harness = clusterHarness();
+    const { browser, csrf } = await signedInOperator(harness);
+    const created = await browser.submit('/account/actions', {
+      csrf,
+      ...SUBMITTED,
+      'policy.redact_query_params': 'token\nkey',
+    });
+    expect(created.headers.get('location')).toBe('/account/actions/id-1?notice=created');
+    expect(harness.actions.engine.targets.get('id-1')?.policy).toMatchObject({
+      redact_query_params: ['token', 'key'],
+    });
+    expect(await pageText(browser, '/account/actions/id-1/edit')).toContain(
+      'token\nkey</textarea>',
+    );
+  });
+
   it('ACT-121 ACT-122 offers the pin and the authority after the base URL, the authority in the PEM box sql uses', async () => {
     expect(destinationFields()).toStrictEqual(['base_url', 'certificate_sha256', 'ca_pem']);
     const { browser } = await signedInOperator(createPagesHarness());

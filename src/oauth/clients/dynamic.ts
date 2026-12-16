@@ -12,7 +12,7 @@ import type { Clock } from '../clock.ts';
 import type { ClientsRepo } from '../repositories/clients.ts';
 
 const redirectUri = z.string().refine((text) => validateRedirectUri(text).ok, {
-  message: 'must be an https URL or a loopback http address',
+  error: 'must be an https URL or a loopback http address',
 });
 
 /**

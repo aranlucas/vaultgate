@@ -12,6 +12,9 @@ import { pinEndpoint } from './destination.ts';
 import { ActionError } from './errors.ts';
 import { createSecretHolder, type SecretHolder } from './secrets.ts';
 
+import type { Logger } from '../logger.ts';
+import type { Lookup } from '../net/ip-ranges.ts';
+import type { SecretField, VaultClient } from '../vault/client.ts';
 import type {
   ConnectorOutput,
   PinnedEndpoint,
@@ -20,9 +23,6 @@ import type {
 } from './connectors/connector.ts';
 import type { ResolvedCall } from './engine-resolve.ts';
 import type { CappedText, InjectedEntry, Scrubber } from './scrub.ts';
-import type { Logger } from '../logger.ts';
-import type { Lookup } from '../net/ip-ranges.ts';
-import type { SecretField, VaultClient } from '../vault/client.ts';
 
 export interface RunDependencies {
   readonly vault: VaultClient;
@@ -209,6 +209,10 @@ export interface ConnectorCall {
   readonly credential: Credential;
   readonly pinned: readonly PinnedEndpoint[];
   readonly support: RunSupport;
+  /**
+  ACT-131: the caller's tag, passed to the connector as it is.
+  */
+  readonly callerTag?: string | undefined;
 }
 
 /**
@@ -248,6 +252,7 @@ export async function runConnector(
       },
     },
     logger: dependencies.logger,
+    callerTag: call.callerTag,
   };
   const startedAt = now();
   try {

@@ -6,11 +6,11 @@
  */
 import { validateTarget } from './targets-schemas.ts';
 
+import type { ActionsConfig, ConnectorKind } from '../config/actions.ts';
 import type { TargetCapabilities } from './connectors/connector.ts';
 import type { ConnectorRegistry } from './connectors/registry.ts';
 import type { OperationKind } from './policy.ts';
 import type { TargetsRepo } from './targets-repo.ts';
-import type { ActionsConfig, ConnectorKind } from '../config/actions.ts';
 
 export interface TargetListing {
   readonly name: string;

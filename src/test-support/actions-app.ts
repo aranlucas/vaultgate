@@ -16,17 +16,17 @@ import {
   type TestConfigOverrides,
 } from './test-app.ts';
 
-import type { EchoConnector } from './fake-connector.ts';
 import type { AnyConnector } from '../actions/connectors/connector.ts';
 import type { AuditEvent } from '../audit/event.ts';
 import type { App } from '../http/app.ts';
+import type { EchoConnector } from './fake-connector.ts';
 
 export interface ActionsApp extends TestApp {
   readonly harness: ActionsHarness;
   /**
   A token for the granted agent client, with the given scopes.
   */
-  readonly issue: (scopes: readonly string[], clientId?: string) => string;
+  readonly issue: (scopes: readonly string[], clientId?: string, relayNode?: string) => string;
 }
 
 export interface ActionsAppOptions {
@@ -55,8 +55,13 @@ export function createActionsApp(options: ActionsAppOptions = {}): ActionsApp {
   return {
     ...app,
     harness,
-    issue: (scopes, clientId = CLIENT_ID) =>
-      app.verifier.issue({ scopes, clientId, clientName: 'Agent One' }),
+    issue: (scopes, clientId = CLIENT_ID, relayNode?: string) =>
+      app.verifier.issue({
+        scopes,
+        clientId,
+        clientName: 'Agent One',
+        ...(relayNode !== undefined && { relayNode }),
+      }),
   };
 }
 

@@ -10,9 +10,9 @@ import { isPatternMatch, type PolicyDecision } from '../../policy.ts';
 import { encodeBody, requestSubject } from './request.ts';
 import { READ_METHODS } from './schemas.ts';
 
+import type { OperationDescription, OperationRequest, TargetCapabilities } from '../connector.ts';
 import type { HttpOperation } from './operation.ts';
 import type { HttpCredential, HttpDestination, HttpPolicy } from './schemas.ts';
-import type { OperationDescription, OperationRequest, TargetCapabilities } from '../connector.ts';
 
 /**
  * ACT-22's fixed list plus `content-length` (the transport frames the body

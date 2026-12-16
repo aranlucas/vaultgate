@@ -178,7 +178,7 @@ const readArguments = z
   })
   .refine((read) => (read.end_line ?? Infinity) >= (read.start_line ?? 1), {
     path: ['end_line'],
-    message: 'must not be before start_line',
+    error: 'must not be before start_line',
   }) satisfies OperationSchema<ReadOperation>;
 
 const resultEntry = z.strictObject({

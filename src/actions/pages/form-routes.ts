@@ -43,11 +43,11 @@ import {
   viewerOf,
 } from './view.ts';
 
+import type { IdentityContext } from '../../identity/index.ts';
+import type { TargetSummary } from '../targets.ts';
 import type { ConnectorForm } from './descriptors.ts';
 import type { FormPageView } from './form-pages.ts';
 import type { FormValues } from './form-values.ts';
-import type { IdentityContext } from '../../identity/index.ts';
-import type { TargetSummary } from '../targets.ts';
 
 const KIND_PARAM = 'kind';
 const CHANGE_PARAM = 'change';

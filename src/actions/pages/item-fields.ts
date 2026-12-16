@@ -4,8 +4,8 @@
  * secret. A secret field is named and never shown; the login name and a text
  * custom field show their value, which the vault does not hold as secret.
  */
-import type { FieldPicker } from './descriptors.ts';
 import type { CustomFieldSummary, ItemSummary, LoginSummary } from '../../vault/client.ts';
+import type { FieldPicker } from './descriptors.ts';
 
 /**
 A field a mapping may name: its selector (`login.username`, `password`, `custom.<name>`, …).

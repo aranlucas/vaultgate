@@ -18,16 +18,19 @@ import {
   handleStatus,
   handleSync,
   type HandlerDependencies,
+  METADATA,
 } from './handlers.ts';
 import { SCALAR_KINDS, type ScalarKind } from './item-body.ts';
 import { handleMcpToken, type IssueMcpToken } from './mcp-token.ts';
 import { failure, FORBIDDEN, type RelayReply, UNKNOWN_ROUTE } from './responses.ts';
-import { admissionProblem, type WhoIs } from './whois.ts';
+import { admissionProblem, type WhoIs, type TailnetPeer } from './whois.ts';
 
+import type { RelayRegistrations } from '../auth/relay-registration.ts';
 import type { RelayListen } from '../config/relay.ts';
 import type { Logger } from '../logger.ts';
 
 export interface RelayAppDependencies extends HandlerDependencies {
+  readonly registrations: RelayRegistrations;
   readonly listen: RelayListen;
   readonly tags: readonly string[];
   readonly whoIs: WhoIs;
@@ -84,6 +87,35 @@ interface Refusal {
   readonly retryAfterSeconds?: number;
 }
 
+function registeredCaller(
+  dependencies: RelayAppDependencies,
+  peer: TailnetPeer,
+  address: string,
+): Caller | Refusal {
+  const caller = { node: peer.node, ip: address };
+  const registered = dependencies.registrations.find(peer.nodeId, dependencies.now());
+  if ('registration' in registered) {
+    return dependencies.registrations.mode === 'enforce'
+      ? { ...caller, registration: registered.registration }
+      : caller;
+  }
+  if (dependencies.registrations.mode === 'enforce') {
+    return { reason: registered.problem, ip: address, node: peer.node };
+  }
+  dependencies.audit.record({
+    category: 'relay',
+    action: 'relay.registration_would_deny',
+    outcome: 'denied',
+    ip: address,
+    details: { reason: registered.problem, node: peer.node },
+  });
+  dependencies.logger.warn(
+    { reason: registered.problem, node: peer.node },
+    'relay registration alert',
+  );
+  return caller;
+}
+
 /**
 The caller, or why it is refused; checks run cheapest first and stop at the first failure.
 */
@@ -111,7 +143,7 @@ async function admit(
   if (problem !== undefined) {
     return { reason: problem, ip: address, node: peer.node };
   }
-  const decision = limiter.take(peer.node);
+  const decision = limiter.take(peer.nodeId ?? peer.node);
   if (!decision.allowed) {
     return {
       reason: 'rate_limited',
@@ -121,7 +153,7 @@ async function admit(
       retryAfterSeconds: decision.retryAfterSeconds,
     };
   }
-  return { node: peer.node, ip: address };
+  return registeredCaller(dependencies, peer, address);
 }
 
 function isScalarKind(kind: string): kind is ScalarKind {
@@ -138,6 +170,24 @@ function addMcpTokenRoute(app: RelayApp, dependencies: RelayAppDependencies): vo
       send(context, handleMcpToken({ audit, issueMcpToken }, context.var.caller)),
     );
   }
+}
+
+/**
+RELAY-18: the item and list routes again under `/metadata`, answering metadata only.
+*/
+function addMetadataRoutes(app: RelayApp, dependencies: RelayAppDependencies): void {
+  app.get('/metadata/list/object/items', async (context) =>
+    send(
+      context,
+      await handleList(dependencies, context.var.caller, context.req.query('search'), METADATA),
+    ),
+  );
+  app.get('/metadata/object/item/:id', async (context) =>
+    send(
+      context,
+      await handleItem(dependencies, context.var.caller, context.req.param('id'), METADATA),
+    ),
+  );
 }
 
 export function createRelayApp(dependencies: RelayAppDependencies): RelayApp {
@@ -182,6 +232,7 @@ export function createRelayApp(dependencies: RelayAppDependencies): RelayApp {
   app.get('/object/item/:id', async (context) =>
     send(context, await handleItem(dependencies, context.var.caller, context.req.param('id'))),
   );
+  addMetadataRoutes(app, dependencies);
   app.get('/object/:kind/:id', async (context) => {
     const kind = context.req.param('kind');
     if (!isScalarKind(kind)) {

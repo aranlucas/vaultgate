@@ -21,9 +21,9 @@ import { generateRecoveryCodes, hashRecoveryCode } from './recovery-codes.ts';
 import { verifySecondFactor } from './routes-login.ts';
 import { describeEnrolment, generateTotpSecret, verifyTotp } from './totp.ts';
 
+import type { AuditEvent } from '../audit/event.ts';
 import type { IdentityServices } from './services.ts';
 import type { SessionState } from './session-manager.ts';
-import type { AuditEvent } from '../audit/event.ts';
 import type { Hono } from 'hono';
 
 /**

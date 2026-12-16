@@ -24,10 +24,10 @@ import {
 } from './identity-app.ts';
 import { createTestApp, TEST_PUBLIC_URL, type TestApp } from './test-app.ts';
 
-import type { FakeSidecar } from './fake-code-sidecar.ts';
-import type { InMemoryVaultClient } from './in-memory-vault-client.ts';
 import type { CodeControl } from '../actions/connectors/code/control.ts';
 import type { ClientChoice } from '../actions/pages/target-page.ts';
+import type { FakeSidecar } from './fake-code-sidecar.ts';
+import type { InMemoryVaultClient } from './in-memory-vault-client.ts';
 
 export interface PagesHarness {
   readonly app: TestApp;

@@ -12,8 +12,8 @@ import { VAULT_SYNC_PATH, type VaultFormValues } from './pages/vault-connection.
 import { auditEvent, requireAuthenticated, requireReauthenticated } from './routes-account.ts';
 import { vaultResponse } from './routes-console.ts';
 
-import type { IdentityServices } from './services.ts';
 import type { VaultConnectionInput } from '../vault/connection.ts';
+import type { IdentityServices } from './services.ts';
 import type { Hono } from 'hono';
 
 const MAX_FIELD_LENGTH = 1024;

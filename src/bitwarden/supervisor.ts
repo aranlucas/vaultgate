@@ -13,6 +13,7 @@ import { type Clock, sleep, type Sleep } from './clock.ts';
 import { resolveCredentials } from './credential-source.ts';
 import { Credentials, type CredentialValues } from './credentials.ts';
 import { DEFAULT_SERVER_URL } from './requests.ts';
+import { STATUS_MAX_AGE_MS } from './status-memo.ts';
 import { RestartLoop } from './supervisor-loop.ts';
 import { type Generation, GenerationFactory, GenerationStarter } from './supervisor-start.ts';
 import {
@@ -26,11 +27,11 @@ import { type SyncState, VaultSyncRunner } from './supervisor-sync.ts';
 import { messageDataSchema } from './types.ts';
 import { BwServeVaultClient } from './vault-client.ts';
 
-import type { ServeHandle } from './serve-process.ts';
 import type { Config } from '../config/index.ts';
 import type { Logger } from '../logger.ts';
 import type { VaultClient } from '../vault/client.ts';
 import type { VaultCredentialOrigin } from '../vault/connection.ts';
+import type { ServeHandle } from './serve-process.ts';
 
 /**
 Where the running credentials came from and which server they name (VAULT-18).
@@ -75,6 +76,7 @@ class Supervisor implements VaultSupervisor {
   #generation: Generation | undefined;
   #serve: ServeHandle | undefined;
   #isReady = false;
+  #readyPeriod = 0; // Bumped on each ready, so no status answer outlives a restart (VAULT-21).
   #isHalted = false;
   #isStopping = false;
   #waiting: Sleep | undefined;
@@ -97,6 +99,8 @@ class Supervisor implements VaultSupervisor {
       api: this.#api,
       clock: this.#clock,
       serverUrl: () => this.#generation?.credentials.server,
+      readyPeriod: () => (this.#isReady ? this.#readyPeriod : undefined),
+      statusMaxAgeMs: STATUS_MAX_AGE_MS,
     });
     this.#syncRunner = new VaultSyncRunner({
       client: this.client,
@@ -126,6 +130,7 @@ class Supervisor implements VaultSupervisor {
       isHalted: () => this.#isHalted,
       generation: () => this.#generation,
       onReady: () => {
+        this.#readyPeriod += 1;
         this.#isReady = true;
         this.#syncRunner.start();
       },
@@ -172,6 +177,7 @@ class Supervisor implements VaultSupervisor {
         method: 'POST',
         path: '/lock',
         schema: messageDataSchema,
+        unqueued: true,
       });
       recordLock(this.#logger, locked);
       await this.#stopServe();

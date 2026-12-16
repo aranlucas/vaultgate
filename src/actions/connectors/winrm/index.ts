@@ -22,9 +22,9 @@ import {
   type WinrmPolicy,
 } from './schemas.ts';
 
+import type { Connector } from '../connector.ts';
 import type { WinrmDeployment } from './authorize.ts';
 import type { WinrmSessionFactory } from './session.ts';
-import type { Connector } from '../connector.ts';
 
 export type WinrmConnector = Connector<
   WinrmDestination,

@@ -17,6 +17,21 @@ from vaultgate_code import engine
 from vaultgate_code.environment import FIXED
 
 SIDECAR = Path(__file__).resolve().parents[1]
+JSON_RUNTIME = Path(__file__).with_name("json_runtime.py")
+
+
+@pytest.mark.parametrize("first", ["semble", "vicinity", "orjson", "meteorjson"])
+def test_the_installed_shim_works_before_any_sidecar_import(first: str) -> None:
+    """Fresh isolated Python uses meteorjson for every dependency's legacy import path."""
+    finished = subprocess.run(  # noqa: S603 - this interpreter and a fixed test helper
+        [sys.executable, "-I", str(JSON_RUNTIME), first],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    )
+    assert json.loads(finished.stdout) == {"module": "meteorjson", "version": "3.13.0"}
+
 
 PROBE = r"""
 import json, os

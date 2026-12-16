@@ -14,8 +14,8 @@ import { postgresSession } from './postgres/session.ts';
 import { createRun } from './run.ts';
 import { sqlSchemas, type SqlCredential, type SqlDestination, type SqlPolicy } from './schemas.ts';
 
-import type { SqlSessions } from './session.ts';
 import type { Connector } from '../connector.ts';
+import type { SqlSessions } from './session.ts';
 
 export type SqlConnector = Connector<SqlDestination, SqlCredential, SqlPolicy, SqlOperation>;
 

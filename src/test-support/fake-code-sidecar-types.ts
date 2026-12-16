@@ -2,8 +2,8 @@
  * The shapes of the fake code sidecar (`./fake-code-sidecar.ts`): what a
  * test configures, what the fake records and what it lets a test do.
  */
-import type { BuildSpecSeen, FakeSnapshot, Route } from './fake-code-sidecar-protocol.ts';
 import type { LocalHttp, LocalResponse } from '../net/local-http.ts';
+import type { BuildSpecSeen, FakeSnapshot, Route } from './fake-code-sidecar-protocol.ts';
 
 export interface FakeQuery {
   readonly path: string;

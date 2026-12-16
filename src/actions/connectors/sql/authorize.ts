@@ -13,10 +13,10 @@ import { isPatternMatch } from '../../policy.ts';
 import { classifyStatement } from './classify.ts';
 import { SQL_QUERY_TOOL } from './operation.ts';
 
-import type { SqlOperation } from './operation.ts';
-import type { SqlCredential, SqlDestination, SqlPolicy } from './schemas.ts';
 import type { PolicyDecision, StatementClass } from '../../policy.ts';
 import type { OperationDescription, OperationRequest, TargetCapabilities } from '../connector.ts';
+import type { SqlOperation } from './operation.ts';
+import type { SqlCredential, SqlDestination, SqlPolicy } from './schemas.ts';
 
 export type SqlRequest = OperationRequest<SqlDestination, SqlCredential, SqlPolicy>;
 

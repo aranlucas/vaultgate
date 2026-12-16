@@ -12,9 +12,9 @@ import { sshRunTool, type SshOperation } from './operation.ts';
 import { createRun } from './run.ts';
 import { sshSchemas, type SshCredential, type SshDestination, type SshPolicy } from './schemas.ts';
 
+import type { Connector } from '../connector.ts';
 import type { SshDeployment } from './authorize.ts';
 import type { SshSessionFactory } from './session.ts';
-import type { Connector } from '../connector.ts';
 
 export type SshConnector = Connector<SshDestination, SshCredential, SshPolicy, SshOperation>;
 

@@ -10,10 +10,10 @@ import { type ComputerKind, isComputerKind, KIND_ORDER } from './kinds.ts';
 import { NEW_PATH } from './paths.ts';
 import { createValues } from './view.ts';
 
+import type { ConnectorKind } from '../../config/actions.ts';
 import type { ConnectorForm } from './descriptors.ts';
 import type { KindChoice } from './form-pages.ts';
 import type { FormValues } from './form-values.ts';
-import type { ConnectorKind } from '../../config/actions.ts';
 
 const DESCRIPTIONS: Readonly<Record<ComputerKind, string>> = {
   mssql:

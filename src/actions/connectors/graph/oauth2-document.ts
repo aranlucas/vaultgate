@@ -64,11 +64,11 @@ export const oauth2CredentialSchema = z
   })
   .refine(
     (oauth2) => oauth2.grant !== 'refresh_token' || oauth2.refresh_token_field !== undefined,
-    { message: 'refresh_token_field is required for the refresh_token grant' },
+    { error: 'refresh_token_field is required for the refresh_token grant' },
   )
   .refine(
     (oauth2) => oauth2.grant !== 'client_credentials' || oauth2.refresh_token_field === undefined,
-    { message: 'refresh_token_field is used by the refresh_token grant only; remove it' },
+    { error: 'refresh_token_field is used by the refresh_token grant only; remove it' },
   );
 
 export type OAuth2Credential = z.output<typeof oauth2CredentialSchema>;

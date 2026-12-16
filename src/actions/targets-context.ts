@@ -13,10 +13,10 @@ import {
   validateTarget,
 } from './targets-schemas.ts';
 
+import type { AuditDetails } from '../audit/event.ts';
 import type { ActionsAuditAction, ActionsAuditSink } from './audit.ts';
 import type { CheckDependencies } from './targets-checks.ts';
 import type { GrantRecord, TargetsRepo } from './targets-repo.ts';
-import type { AuditDetails } from '../audit/event.ts';
 import type { DatabaseSync } from 'node:sqlite';
 
 /**

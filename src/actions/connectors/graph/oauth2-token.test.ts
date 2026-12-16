@@ -17,8 +17,8 @@ import { SUPPORT_ADDRESS } from '../../../test-support/run-support.ts';
 import { exchangePlan } from './exchange.ts';
 import { requestToken, type TokenRequest } from './token.ts';
 
-import type { OAuth2Credential } from './oauth2-document.ts';
 import type { PinnedRequest } from '../../../net/pinned-https.ts';
+import type { OAuth2Credential } from './oauth2-document.ts';
 
 const SECRET = 'client-secret-value';
 

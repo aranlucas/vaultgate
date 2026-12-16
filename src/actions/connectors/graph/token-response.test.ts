@@ -4,8 +4,8 @@ import { unwrapFail, unwrapOk } from '../../../test-support/result.ts';
 
 import { DEFAULT_LIFETIME_S, tokenOutcome } from './token-response.ts';
 
-import type { TokenGrant } from './token-response.ts';
 import type { ActionError } from '../../errors.ts';
+import type { TokenGrant } from './token-response.ts';
 
 const TOKEN = 'an-access-token';
 

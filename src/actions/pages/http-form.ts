@@ -241,6 +241,17 @@ const policy: readonly FieldDescriptor[] = [
   },
   {
     document: 'policy',
+    name: 'redact_query_params',
+    label: 'Redact response query parameters',
+    kind: 'lines',
+    fallback: [],
+    help:
+      'One case-sensitive name per line. Masks these query values in visible response headers ' +
+      'and text and JSON bodies with [redacted:query], including download tokens. Binary ' +
+      'bodies are unchanged. Malformed or truncated JSON is withheld.',
+  },
+  {
+    document: 'policy',
     name: 'max_body_bytes',
     label: 'Maximum request body (bytes)',
     kind: 'number',

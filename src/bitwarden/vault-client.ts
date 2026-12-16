@@ -3,7 +3,7 @@
  * call is one `BwServeApi` request validated by a zod schema; writes wait for
  * the new revision to be readable before returning (VAULT-10, `writes.ts`).
  */
-import { fail, ok } from '../result.ts';
+import { fail, ok, type Result } from '../result.ts';
 
 import { type BwServeApi, vaultError } from './api.ts';
 import { itemTypeOf, secretFromItem, summariseItem } from './items.ts';
@@ -16,6 +16,7 @@ import {
   toVaultStatus,
   unavailableStatus,
 } from './requests.ts';
+import { StatusMemo } from './status-memo.ts';
 import {
   collectionListSchema,
   folderListSchema,
@@ -26,9 +27,8 @@ import {
   statusDataSchema,
   stringDataSchema,
 } from './types.ts';
-import { createFolder, createItem, trashItem, updateItem } from './writes.ts';
+import { createFolder, createItem, moveItem, trashItem, updateItem } from './writes.ts';
 
-import type { Clock } from './clock.ts';
 import type {
   Collection,
   Folder,
@@ -41,9 +41,11 @@ import type {
   SecretField,
   SecretValue,
   VaultClient,
+  VaultError,
   VaultResult,
   VaultStatus,
 } from '../vault/client.ts';
+import type { Clock } from './clock.ts';
 
 const TOTP_PERIOD_SECONDS = 30;
 
@@ -54,21 +56,41 @@ export interface BwServeVaultClientOptions {
   The configured server, reported when `bw serve` names none; it can change with a reconfiguration (VAULT-18).
   */
   readonly serverUrl?: () => string | undefined;
+  /**
+  The backend's current ready period, `undefined` while it is not ready (VAULT-21). Without it
+  the client treats `bw serve` as always ready.
+  */
+  readonly readyPeriod?: () => number | undefined;
+  /**
+  How long one live status answer is reused (VAULT-21); without it every caller asks `bw serve`,
+  joining a call already in flight.
+  */
+  readonly statusMaxAgeMs?: number;
 }
 
 function noServer(): string | undefined {
   return undefined;
 }
 
+function alwaysReady(): number {
+  return 0;
+}
+
 export class BwServeVaultClient implements VaultClient {
   readonly #api: BwServeApi;
   readonly #clock: Clock;
   readonly #serverUrl: () => string | undefined;
+  readonly #status: StatusMemo<Result<VaultStatus, VaultError>>;
 
   constructor(options: BwServeVaultClientOptions) {
     this.#api = options.api;
     this.#clock = options.clock;
     this.#serverUrl = options.serverUrl ?? noServer;
+    this.#status = new StatusMemo({
+      clock: options.clock,
+      readyPeriod: options.readyPeriod ?? alwaysReady,
+      maxAgeMs: options.statusMaxAgeMs ?? 0,
+    });
   }
 
   #fallbackServerUrl(): string {
@@ -107,7 +129,7 @@ export class BwServeVaultClient implements VaultClient {
     return value === undefined ? fail(vaultError('not_found')) : ok({ kind: 'text', value });
   }
 
-  async status(): VaultResult<VaultStatus> {
+  async #liveStatus(): VaultResult<VaultStatus> {
     const result = await this.#api.call({
       method: 'GET',
       path: '/status',
@@ -119,6 +141,16 @@ export class BwServeVaultClient implements VaultClient {
     return result.error.code === 'vault_unavailable'
       ? ok(unavailableStatus(this.#fallbackServerUrl()))
       : result;
+  }
+
+  /**
+  Answered without a `bw serve` call while the backend is not ready, and shared while it is (VAULT-21).
+  */
+  status(): VaultResult<VaultStatus> {
+    return this.#status.answer(
+      () => this.#liveStatus(),
+      () => ok(unavailableStatus(this.#fallbackServerUrl())),
+    );
   }
 
   async sync(): VaultResult<void> {
@@ -229,6 +261,10 @@ export class BwServeVaultClient implements VaultClient {
 
   trashItem(id: string): VaultResult<void> {
     return trashItem({ api: this.#api, clock: this.#clock }, id);
+  }
+
+  moveItem(id: string, collection: Collection): VaultResult<ItemSummary> {
+    return moveItem({ api: this.#api, clock: this.#clock }, id, collection);
   }
 
   createFolder(name: string): VaultResult<Folder> {

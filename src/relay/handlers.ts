@@ -5,7 +5,15 @@
  * the operator's own sync, at most once every ten seconds whichever node
  * asks (RELAY-13).
  */
-import { type ItemBody, revealItem, revealScalar, type ScalarKind } from './item-body.ts';
+import { ok } from '../result.ts';
+
+import {
+  type ItemBody,
+  itemMetadata,
+  revealItem,
+  revealScalar,
+  type ScalarKind,
+} from './item-body.ts';
 import {
   ambiguous,
   failure,
@@ -17,11 +25,16 @@ import {
 } from './responses.ts';
 import { findInScope, type RelayScope, resolveOne } from './scope.ts';
 
-import type { RelaySync } from './sync.ts';
 import type { AuditDetails, AuditOutcome, AuditSink } from '../audit/event.ts';
-import type { ItemSummary, VaultClient, VaultError } from '../vault/client.ts';
+import type { RelayRegistration } from '../auth/relay-registration.ts';
+import type { ItemSummary, VaultClient, VaultError, VaultResult } from '../vault/client.ts';
+import type { RelaySync } from './sync.ts';
 
 export interface Caller {
+  /**
+  RELAY-19: present only after a trusted registration has been checked.
+  */
+  readonly registration?: RelayRegistration;
   /**
   The node's MagicDNS name (RELAY-3).
   */
@@ -66,7 +79,14 @@ function record(
     itemId: event.itemId,
     field: event.field,
     ip: caller.ip,
-    details: { node: caller.node, ...event.details },
+    details: {
+      node: caller.node,
+      ...(caller.registration !== undefined && {
+        nodeId: caller.registration.nodeId,
+        sessionId: caller.registration.sessionId,
+      }),
+      ...event.details,
+    },
   });
 }
 
@@ -136,7 +156,12 @@ async function lookUp(
     record(dependencies, caller, action, { outcome: 'failure', details: { reason: 'term' } });
     return term;
   }
-  const matches = await findInScope(dependencies.vault, dependencies.scope, term);
+  const matches = await findInScope(
+    dependencies.vault,
+    dependencies.scope,
+    term,
+    caller.registration,
+  );
   if (!matches.ok) {
     record(dependencies, caller, action, { outcome: failed(matches.error) });
     return vaultFailure(matches.error);
@@ -154,17 +179,37 @@ function isReply(value: ItemSummary | RelayReply): value is RelayReply {
   return 'status' in value;
 }
 
+/**
+ * How an item route answers: revealed with its secrets (RELAY-7), or its
+ * metadata alone (RELAY-18), which is built without the vault and so never
+ * reads a secret. `item` and `list` name the audit actions (RELAY-8).
+ */
+export interface ItemView {
+  readonly item: string;
+  readonly list: string;
+  readonly body: (vault: VaultClient, item: ItemSummary) => VaultResult<ItemBody>;
+}
+
+export const REVEALED: ItemView = { item: 'item', list: 'list', body: revealItem };
+
+export const METADATA: ItemView = {
+  item: 'item_metadata',
+  list: 'list_metadata',
+  body: (_vault, item) => Promise.resolve(ok(itemMetadata(item))),
+};
+
 export async function handleItem(
   dependencies: HandlerDependencies,
   caller: Caller,
   term: string,
+  view: ItemView = REVEALED,
 ): Promise<RelayReply> {
-  const item = await lookUp(dependencies, caller, 'item', term);
+  const item = await lookUp(dependencies, caller, view.item, term);
   if (isReply(item)) {
     return item;
   }
-  const body = await revealItem(dependencies.vault, item);
-  record(dependencies, caller, 'item', {
+  const body = await view.body(dependencies.vault, item);
+  record(dependencies, caller, view.item, {
     outcome: body.ok ? 'ok' : failed(body.error),
     itemId: item.id,
   });
@@ -191,48 +236,65 @@ export async function handleScalar(
 }
 
 /**
-RELAY-6: every in-scope match of a search, revealed, capped at `MAX_LIST_ITEMS`.
+RELAY-6: every in-scope match of a search, in the route's view, capped at `MAX_LIST_ITEMS`.
 */
 export async function handleList(
   dependencies: HandlerDependencies,
   caller: Caller,
   requested: string | undefined,
+  view: ItemView = REVEALED,
 ): Promise<RelayReply> {
   const search = checkedTerm(requested);
   if (typeof search !== 'string') {
-    record(dependencies, caller, 'list', { outcome: 'failure', details: { reason: 'term' } });
+    record(dependencies, caller, view.list, { outcome: 'failure', details: { reason: 'term' } });
     return search;
   }
-  const matches = await findInScope(dependencies.vault, dependencies.scope, search);
+  const matches = await findInScope(
+    dependencies.vault,
+    dependencies.scope,
+    search,
+    caller.registration,
+  );
   if (!matches.ok) {
-    record(dependencies, caller, 'list', { outcome: failed(matches.error) });
+    record(dependencies, caller, view.list, { outcome: failed(matches.error) });
     return vaultFailure(matches.error);
   }
   if (matches.value.length > MAX_LIST_ITEMS) {
-    record(dependencies, caller, 'list', { outcome: 'failure', details: { reason: 'too_many' } });
+    record(dependencies, caller, view.list, {
+      outcome: 'failure',
+      details: { reason: 'too_many' },
+    });
     return failure(400, 'Too many results; search more narrowly.');
   }
-  return revealAll(dependencies, caller, search, matches.value);
+  return answerAll(dependencies, caller, view, { search, items: matches.value });
 }
 
-async function revealAll(
+interface Matches {
+  readonly search: string;
+  readonly items: readonly ItemSummary[];
+}
+
+async function answerAll(
   dependencies: HandlerDependencies,
   caller: Caller,
-  search: string,
-  items: readonly ItemSummary[],
+  view: ItemView,
+  { search, items }: Matches,
 ): Promise<RelayReply> {
   const bodies: ItemBody[] = [];
   for (const item of items) {
-    const body = await revealItem(dependencies.vault, item);
+    const body = await view.body(dependencies.vault, item);
     if (!body.ok) {
-      record(dependencies, caller, 'list', { outcome: failed(body.error), itemId: item.id });
+      record(dependencies, caller, view.list, { outcome: failed(body.error), itemId: item.id });
       return vaultFailure(body.error);
     }
-    record(dependencies, caller, 'list', { outcome: 'ok', itemId: item.id });
+    record(dependencies, caller, view.list, { outcome: 'ok', itemId: item.id });
     bodies.push(body.value);
   }
   if (items.length === 0) {
-    record(dependencies, caller, 'list', { outcome: 'ok', details: { results: 0, term: search } });
+    record(dependencies, caller, view.list, {
+      outcome: 'ok',
+      details: { results: 0, term: search },
+    });
   }
   return success({ object: 'list', data: bodies });
 }

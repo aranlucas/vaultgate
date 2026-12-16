@@ -7,8 +7,8 @@
  */
 import { failure, type RelayReply, success } from './responses.ts';
 
-import type { Caller } from './handlers.ts';
 import type { AuditSink } from '../audit/event.ts';
+import type { Caller } from './handlers.ts';
 
 /**
 What the issuer answers: the client the token belongs to, its prefix, and the body to hand over.
@@ -43,6 +43,10 @@ export function handleMcpToken(
     ip: caller.ip,
     details: {
       node: caller.node,
+      ...(caller.registration !== undefined && {
+        nodeId: caller.registration.nodeId,
+        sessionId: caller.registration.sessionId,
+      }),
       ...(grant === undefined && { reason: 'no_consent' }),
     },
   });

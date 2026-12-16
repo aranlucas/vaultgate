@@ -84,6 +84,32 @@ function typeBody(item: ItemSummary, password: string | null): ItemBody {
   };
 }
 
+interface ItemSecrets {
+  readonly password: string | null;
+  readonly notes: string | null;
+  readonly fields: readonly ItemBody[];
+}
+
+function itemBody(item: ItemSummary, secrets: ItemSecrets): ItemBody {
+  return {
+    object: 'item',
+    id: item.id,
+    organizationId: item.organizationId,
+    folderId: item.folderId,
+    type: item.type === 'login' ? ITEM_TYPE.login : ITEM_TYPE.secureNote,
+    reprompt: 0,
+    name: item.name,
+    notes: secrets.notes,
+    favorite: item.favorite,
+    fields: secrets.fields,
+    ...typeBody(item, secrets.password),
+    collectionIds: item.collectionIds,
+    revisionDate: item.revisionDate,
+    deletedDate: null,
+    passwordHistory: null,
+  };
+}
+
 /**
 RELAY-7: the item as `bw serve` would answer it, secrets included except the TOTP seed.
 */
@@ -100,26 +126,24 @@ export async function revealItem(vault: VaultClient, item: ItemSummary): VaultRe
     return notes;
   }
   const fields = await revealedFields(vault, item);
-  if (!fields.ok) {
-    return fields;
-  }
-  return ok({
-    object: 'item',
-    id: item.id,
-    organizationId: item.organizationId,
-    folderId: item.folderId,
-    type: item.type === 'login' ? ITEM_TYPE.login : ITEM_TYPE.secureNote,
-    reprompt: 0,
-    name: item.name,
-    notes: notes.value,
-    favorite: item.favorite,
-    fields: fields.value,
-    ...typeBody(item, password.value),
-    collectionIds: item.collectionIds,
-    revisionDate: item.revisionDate,
-    deletedDate: null,
-    passwordHistory: null,
-  });
+  return fields.ok
+    ? ok(itemBody(item, { password: password.value, notes: notes.value, fields: fields.value }))
+    : fields;
+}
+
+/**
+ * RELAY-18: the item as RELAY-7 shapes it, built from the summary alone. It
+ * takes no vault, so it cannot read a secret: `notes`, `login.password` and
+ * every hidden field's `value` are `null` whether or not the item holds one.
+ */
+export function itemMetadata(item: ItemSummary): ItemBody {
+  const fields = item.customFields.map((field) => ({
+    name: field.name,
+    value: field.kind === 'hidden' ? null : field.value,
+    type: FIELD_TYPE[field.kind],
+    linkedId: null,
+  }));
+  return itemBody(item, { password: null, notes: null, fields });
 }
 
 /**

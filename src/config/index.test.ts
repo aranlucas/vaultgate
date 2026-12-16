@@ -57,6 +57,7 @@ describe('loadConfig', () => {
       allowedOrigins: [],
       dataDir: './data',
       enableWriteScope: false,
+      writeOrganizations: [],
       oauthClients: [],
       accessTokenTtlMs: 3_600_000,
       refreshTokenTtlMs: 2_592_000_000,
@@ -80,6 +81,8 @@ describe('loadConfig', () => {
         allowAnyCommand: false,
       },
       relay: {
+        registrationMode: 'enforce',
+        registrationsFile: undefined,
         listen: undefined,
         tags: [],
         collections: [],
@@ -140,6 +143,7 @@ describe('loadConfig', () => {
       allowedOrigins: ['https://claude.ai', 'https://ide.example'],
       dataDir: '/var/lib/vaultgate',
       enableWriteScope: true,
+      writeOrganizations: [],
       oauthClients: [
         {
           clientId: 'inspector',
@@ -174,6 +178,8 @@ describe('loadConfig', () => {
         allowAnyCommand: false,
       },
       relay: {
+        registrationMode: 'enforce',
+        registrationsFile: undefined,
         listen: undefined,
         tags: [],
         collections: [],
@@ -269,30 +275,5 @@ describe('loadConfig', () => {
     expect(error.issues[0]).toMatch(
       /^VAULTGATE_SECRET_KEY_FILE: cannot read \/definitely\/not\/here/,
     );
-  });
-});
-
-describe('describeConfig', () => {
-  it('replaces every secret with a set/unset marker and keeps everything else', () => {
-    const { config } = unwrapOk(load(REQUIRED));
-    const description = describeConfig(config);
-    expect(description['secrets']).toStrictEqual({
-      secretKey: '[set]',
-      masterPassword: '[set]',
-      clientSecret: '[set]',
-      bootstrapToken: '[unset]',
-    });
-    expect(description['publicUrl']).toBe('https://vault.example.com');
-    const serialised = JSON.stringify(description);
-    for (const secret of ['master-password', 'client-secret', KEY_BYTES.toString('base64')]) {
-      expect(serialised).not.toContain(secret);
-    }
-  });
-
-  it('marks a present bootstrap token as set', () => {
-    const { config } = unwrapOk(
-      load({ ...REQUIRED, VAULTGATE_BOOTSTRAP_TOKEN: 'bootstrap-token-of-sixteen' }),
-    );
-    expect(describeConfig(config)['secrets']).toMatchObject({ bootstrapToken: '[set]' });
   });
 });

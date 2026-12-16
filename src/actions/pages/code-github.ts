@@ -32,14 +32,14 @@ import { TOKEN_FIELD } from './code-form.ts';
 import { NO_FIELD, type FormValues } from './form-values.ts';
 import { type GitHubFailure, NO_OFFER, type RepoOffer } from './repo-source.ts';
 
-import type { GitHubCheck } from './check-report.ts';
-import type { ConnectorForm } from './descriptors.ts';
-import type { ChosenItem } from './target-form.ts';
 import type { Lookup } from '../../net/ip-ranges.ts';
 import type { PinnedFetch } from '../../net/pinned-https.ts';
 import type { Result } from '../../result.ts';
 import type { ItemSummary, VaultClient } from '../../vault/client.ts';
 import type { ActionError } from '../errors.ts';
+import type { GitHubCheck } from './check-report.ts';
+import type { ConnectorForm } from './descriptors.ts';
+import type { ChosenItem } from './target-form.ts';
 
 /**
 What the pages need to reach GitHub: the pinned transport, the resolver and vaultgate's User-Agent.

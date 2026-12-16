@@ -5,7 +5,7 @@ import { validateRedirectUri } from '../redirect-uri.ts';
 const httpsUrl = z.url({ protocol: /^https$/ });
 
 const redirectUri = z.string().refine((text) => validateRedirectUri(text).ok, {
-  message: 'must be an https URL or a loopback http address',
+  error: 'must be an https URL or a loopback http address',
 });
 
 const SUPPORTED_GRANT_TYPES: ReadonlySet<string> = new Set(['authorization_code', 'refresh_token']);
@@ -19,7 +19,7 @@ const SUPPORTED_GRANT_TYPES: ReadonlySet<string> = new Set(['authorization_code'
 export const grantTypesSchema = z
   .array(z.string().min(1))
   .refine((types) => types.includes('authorization_code'), {
-    message: 'must include "authorization_code"',
+    error: 'must include "authorization_code"',
   })
   .transform((types) => types.filter((type) => SUPPORTED_GRANT_TYPES.has(type)));
 

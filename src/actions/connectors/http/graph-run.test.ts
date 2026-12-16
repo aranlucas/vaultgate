@@ -19,13 +19,13 @@ import {
 import { unwrapFail, unwrapOk } from '../../../test-support/result.ts';
 import { ActionError } from '../../errors.ts';
 
-import type { HttpOperation } from './operation.ts';
 import type { PinnedRequest } from '../../../net/pinned-https.ts';
 import type {
   ContextOptions,
   Answer,
   FakeTransport,
 } from '../../../test-support/http-connector.ts';
+import type { HttpOperation } from './operation.ts';
 
 const GET_USERS: HttpOperation = { method: 'GET', path: '/users' };
 

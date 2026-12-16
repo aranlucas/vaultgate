@@ -111,7 +111,7 @@ Set these server variables via the deployment's secret manager or a protected en
 - For new installations only, set a fresh random `VAULTGATE_BOOTSTRAP_TOKEN` (32 bytes encoded
   as hex) for initial TOTP enrolment. Remove it after setup.
 
-Back up SQLite before upgrading. Migration 007 keeps the operator ID, TOTP, recovery codes, audit
+Back up SQLite before upgrading. Migration 009 keeps the operator ID, TOTP, recovery codes, audit
 history and grants, removes password hashes and invalidates browser sessions and pending approvals.
 The existing operator must still complete local step-up. Keep `VAULTGATE_SECRET_KEY` unchanged.
 Better Auth stores its own session in the same database. The shared service does not attest MFA,

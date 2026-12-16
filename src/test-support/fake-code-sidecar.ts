@@ -32,6 +32,7 @@ import {
   type BuildSpecSeen,
 } from './fake-code-sidecar-protocol.ts';
 
+import type { LocalHttp, LocalRequest, LocalResponse } from '../net/local-http.ts';
 import type {
   FakeBuild,
   FakeQuery,
@@ -40,7 +41,6 @@ import type {
   Running,
   Script,
 } from './fake-code-sidecar-types.ts';
-import type { LocalHttp, LocalRequest, LocalResponse } from '../net/local-http.ts';
 
 export type { FakeSnapshot, Route } from './fake-code-sidecar-protocol.ts';
 export type {

@@ -17,10 +17,10 @@ import { SUPPORT_ADDRESS } from '../../../test-support/run-support.ts';
 import { exchangePlan } from './exchange.ts';
 import { requestToken, type TokenRequest } from './token.ts';
 
-import type { TokenGrant } from './token-response.ts';
 import type { Result } from '../../../result.ts';
 import type { Answer, FakeTransport } from '../../../test-support/http-connector.ts';
 import type { ActionError } from '../../errors.ts';
+import type { TokenGrant } from './token-response.ts';
 
 const CLIENT_SECRET = 'client-secret-value';
 

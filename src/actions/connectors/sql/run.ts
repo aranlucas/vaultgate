@@ -17,11 +17,11 @@ import { SQL_QUERY_TOOL } from './operation.ts';
 import { portOf, statementTimeoutOf } from './schemas.ts';
 import { fitRows } from './values.ts';
 
+import type { InjectedValues } from '../../scrub.ts';
+import type { ConnectorOutput, RunContext } from '../connector.ts';
 import type { SqlOperation } from './operation.ts';
 import type { SqlCredential, SqlDestination, SqlPolicy } from './schemas.ts';
 import type { SqlConnection, SqlRows, SqlSession, SqlSessions } from './session.ts';
-import type { InjectedValues } from '../../scrub.ts';
-import type { ConnectorOutput, RunContext } from '../connector.ts';
 
 const MESSAGE_CAP = 1024;
 
@@ -171,6 +171,7 @@ export function createRun(sessions: SqlSessions): SqlRun {
         text: operation.statement,
         params: operation.params,
         maxRows: context.policy.max_rows + 1,
+        ...(context.callerTag !== undefined && { callerTag: context.callerTag }),
       });
       return ok(toOutput(context, rows));
     } catch (error) {

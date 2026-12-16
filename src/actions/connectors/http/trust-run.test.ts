@@ -26,11 +26,11 @@ import { CANARY } from '../../../test-support/vault-fixture.ts';
 
 import { httpCredentialSchema, type HttpDestination } from './schemas.ts';
 
-import type { HttpOperation } from './operation.ts';
 import type { Result } from '../../../result.ts';
 import type { ContextOptions, FakeTransport } from '../../../test-support/http-connector.ts';
 import type { ActionError } from '../../errors.ts';
 import type { ConnectorOutput } from '../connector.ts';
+import type { HttpOperation } from './operation.ts';
 
 const LEAF = Buffer.from('canary-leaf-certificate-der', 'utf8');
 const OTHER = Buffer.from('canary-other-certificate-der', 'utf8');

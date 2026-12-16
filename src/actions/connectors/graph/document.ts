@@ -40,7 +40,7 @@ export const graphCredentialSchema = z
     refresh_token_field: fieldSelectorSchema.optional(),
   })
   .refine((graph) => graph.grant !== 'refresh_token' || graph.refresh_token_field !== undefined, {
-    message: 'refresh_token_field is required for the refresh_token grant',
+    error: 'refresh_token_field is required for the refresh_token grant',
   });
 
 export type GraphCredential = z.output<typeof graphCredentialSchema>;

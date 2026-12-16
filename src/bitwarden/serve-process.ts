@@ -20,8 +20,8 @@ import {
   type SemanticVersion,
 } from './versions.ts';
 
-import type { Credentials } from './credentials.ts';
 import type { Environment } from '../config/index.ts';
+import type { Credentials } from './credentials.ts';
 import type { Readable } from 'node:stream';
 
 export type ExitListener = (code: number | null, signal: NodeJS.Signals | null) => void;

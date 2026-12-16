@@ -91,6 +91,45 @@ function issued(context: Setup): string {
 }
 
 describe('relay access tokens', () => {
+  it('RELAY-21 caps registered tokens by the registration, consent and expiry without vault bypass scopes', () => {
+    const context = setup();
+    const registration = {
+      nodeId: 'n-registered',
+      sessionId: 'fleet-session-1',
+      expiresAt: 1_030_000,
+      mcpScopes: ['actions:sql.read', 'actions:ssh', 'vault:read', 'vault:reveal'],
+    };
+    const grant = context.issue({ ...NODE, registration });
+    expect(grant?.token.scope).toBe('actions:sql.read');
+    expect(grant?.token.expires_in).toBe(30);
+    const record = context.repos.tokens.findByHash(hashCredential(grant?.token.access_token ?? ''));
+    expect(record?.scopes).toStrictEqual(['actions:sql.read']);
+    expect(record?.expiresAt).toBe(1_030_000);
+    expect(context.audit).toContainEqual(
+      expect.objectContaining({
+        action: 'token_issued',
+        details: {
+          via: 'relay',
+          node: NODE.node,
+          nodeId: registration.nodeId,
+          sessionId: registration.sessionId,
+        },
+      }),
+    );
+  });
+
+  it('RELAY-21 refuses empty, disallowed, expired and consent-exceeding registered token grants', () => {
+    const context = setup();
+    for (const registration of [
+      { expiresAt: 2_000_000, mcpScopes: [] },
+      { expiresAt: 2_000_000, mcpScopes: ['vault:reveal'] },
+      { expiresAt: 2_000_000, mcpScopes: ['actions:ssh'] },
+      { expiresAt: 1_000_000, mcpScopes: ['actions:sql.read'] },
+    ]) {
+      expect(context.issue({ ...NODE, registration })).toBeUndefined();
+    }
+    expect(context.audit).toStrictEqual([]);
+  });
   it('RELAY-14 issues one access token with every scope under the newest live consent, and no refresh token', () => {
     const context = setup();
     const result = context.issue(NODE);
@@ -126,6 +165,13 @@ describe('relay access tokens', () => {
       resource: `${PUBLIC_URL}/mcp`,
     });
     expect(issued(context)).not.toBe(token);
+  });
+
+  it('RELAY-17 keeps the admitted node on the token row, and /mcp sees it on the verified token', () => {
+    const context = setup();
+    const token = issued(context);
+    expect(context.repos.tokens.findByHash(hashCredential(token))?.relayNode).toBe(NODE.node);
+    expect(unwrapOk(context.verifier().verify(token)).relayNode).toBe(NODE.node);
   });
 
   it('RELAY-15 refuses to issue for an unknown or revoked client, or one with no live consent', () => {

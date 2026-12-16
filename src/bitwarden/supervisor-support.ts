@@ -10,14 +10,14 @@ import { systemClock } from './clock.ts';
 import { allocateLoopbackPort } from './ports.ts';
 import { spawnChild } from './serve-process.ts';
 
+import type { Environment } from '../config/index.ts';
+import type { Logger } from '../logger.ts';
+import type { VaultError } from '../vault/client.ts';
 import type { FetchFunction } from './api.ts';
 import type { Clock } from './clock.ts';
 import type { Credentials } from './credentials.ts';
 import type { BwCli, SpawnFunction } from './serve-process.ts';
 import type { StoredVaultSettings } from './settings.ts';
-import type { Environment } from '../config/index.ts';
-import type { Logger } from '../logger.ts';
-import type { VaultError } from '../vault/client.ts';
 
 export type RemoveDirectory = (path: string) => Promise<void>;
 

@@ -7,12 +7,12 @@
 import { completeCall, INTERRUPTED_OUTCOME, recordCall } from './calls.ts';
 import { ActionError, type ActionOutcome, outcomeOf } from './errors.ts';
 
+import type { AuditOutcome, AuditSink } from '../audit/event.ts';
 import type { Caller } from './caller.ts';
 import type { OperationDescription } from './connectors/connector.ts';
 import type { Invocation, ResolvedCall } from './engine-resolve.ts';
 import type { Scrubber } from './scrub.ts';
 import type { TargetRow } from './targets-schemas.ts';
-import type { AuditOutcome, AuditSink } from '../audit/event.ts';
 import type { DatabaseSync } from 'node:sqlite';
 
 export interface RecordDependencies {
@@ -113,6 +113,7 @@ function insertRow(dependencies: RecordDependencies, facts: CallFacts, ending: E
     outcome: ending.outcome,
     requestId: facts.caller.requestId,
     ip: facts.caller.ip,
+    callerTag: facts.caller.tag,
   });
   return id;
 }
@@ -136,6 +137,7 @@ function auditEvent(
       clientName: facts.caller.clientName,
       target: facts.invocation.target,
       outcome,
+      ...(facts.caller.tag !== undefined && { callerTag: facts.caller.tag }),
     },
   });
 }
