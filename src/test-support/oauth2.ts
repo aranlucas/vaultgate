@@ -13,8 +13,8 @@ import {
 
 import { graphRequests, graphTransport, isTokenRequest, tokenRequests } from './graph.ts';
 
-import type { Answer, FakeTransport } from './http-connector.ts';
 import type { PinnedRequest } from '../net/pinned-https.ts';
+import type { Answer, FakeTransport } from './http-connector.ts';
 
 export const OAUTH2_TOKEN_HOST = 'auth.example.com';
 export const OAUTH2_TOKEN_URL = `https://${OAUTH2_TOKEN_HOST}/oauth/v2/token`;

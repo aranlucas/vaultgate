@@ -10,11 +10,11 @@ import { savedInput, text } from './form-input.ts';
 import { documentsFromForm, type FormValues } from './form-values.ts';
 import { ITEM_ID_FIELD } from './target-form.ts';
 
+import type { CheckReport } from '../targets-checks.ts';
+import type { TargetSummary } from '../targets.ts';
 import type { PageCheck } from './check-report.ts';
 import type { ConnectorForm } from './descriptors.ts';
 import type { ActionsPagesDependencies, Viewer } from './view.ts';
-import type { CheckReport } from '../targets-checks.ts';
-import type { TargetSummary } from '../targets.ts';
 
 type Dependencies = Pick<ActionsPagesDependencies, 'github' | 'vault' | 'now'>;
 

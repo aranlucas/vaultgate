@@ -11,8 +11,8 @@ import { deploymentProblems, formFor } from './forms.ts';
 import { applyChoices } from './repo-source.ts';
 import { DESCRIPTION_FIELD, INTERNAL_FIELD, ITEM_ID_FIELD, NAME_FIELD } from './target-form.ts';
 
-import type { ConnectorForm } from './descriptors.ts';
 import type { TargetRow } from '../targets-schemas.ts';
+import type { ConnectorForm } from './descriptors.ts';
 import type { ActionsPagesDependencies } from './view.ts';
 
 export function editableForm(

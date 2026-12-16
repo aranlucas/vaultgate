@@ -19,9 +19,9 @@ import {
 import { relativeTime } from './pages/ui.ts';
 import { reauthenticationMinutesLeft } from './sessions.ts';
 
+import type { VaultConnectionStatus } from '../vault/connection.ts';
 import type { IdentityServices } from './services.ts';
 import type { SessionState } from './session-manager.ts';
-import type { VaultConnectionStatus } from '../vault/connection.ts';
 
 /**
 A page of the console, drawn inside its frame for the session's operator.

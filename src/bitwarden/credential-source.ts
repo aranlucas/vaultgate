@@ -6,10 +6,10 @@
  */
 import { Credentials, type CredentialValues } from './credentials.ts';
 
-import type { StoredVaultSettings } from './settings.ts';
 import type { Config } from '../config/index.ts';
 import type { Logger } from '../logger.ts';
 import type { VaultCredentialOrigin } from '../vault/connection.ts';
+import type { StoredVaultSettings } from './settings.ts';
 
 export interface ResolvedCredentials {
   readonly origin: Exclude<VaultCredentialOrigin, 'none'>;

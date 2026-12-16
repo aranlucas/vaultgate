@@ -17,8 +17,8 @@ import { transportFailure } from '../http/response.ts';
 
 import { type TokenGrant, tokenOutcome } from './token-response.ts';
 
-import type { ExchangePlan } from './exchange.ts';
 import type { ActionError } from '../../errors.ts';
+import type { ExchangePlan } from './exchange.ts';
 
 const MAX_RESPONSE_BYTES = 64 * 1024;
 

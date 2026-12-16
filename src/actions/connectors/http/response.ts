@@ -12,8 +12,8 @@ import { ActionError } from '../../errors.ts';
 
 import { redactQuery, redactQueryText } from './redact-query.ts';
 
-import type { HttpPolicy } from './schemas.ts';
 import type { ConnectorOutput } from '../connector.ts';
+import type { HttpPolicy } from './schemas.ts';
 
 const TEXT_MEDIA_TYPES: ReadonlySet<string> = new Set([
   'application/json',

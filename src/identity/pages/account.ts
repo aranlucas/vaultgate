@@ -18,8 +18,8 @@ import {
 } from './template.ts';
 import { cardHead, pageHead, pill } from './ui.ts';
 
-import type { ConsolePage } from './console.ts';
 import type { Enrolment } from '../totp.ts';
+import type { ConsolePage } from './console.ts';
 
 interface SessionView {
   readonly createdAt: string;

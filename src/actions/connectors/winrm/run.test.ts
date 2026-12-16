@@ -11,11 +11,11 @@ import {
 
 import { createRun } from './run.ts';
 
-import type { WinrmOperation } from './operation.ts';
-import type { WinrmSession, WinrmSessionFactory } from './session.ts';
 import type { Result } from '../../../result.ts';
 import type { ActionError } from '../../errors.ts';
 import type { ConnectorOutput } from '../connector.ts';
+import type { WinrmOperation } from './operation.ts';
+import type { WinrmSession, WinrmSessionFactory } from './session.ts';
 
 const GET_INFO: WinrmOperation = { command: 'Get-ComputerInfo' };
 

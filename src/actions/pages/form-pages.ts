@@ -16,11 +16,11 @@ import { type ComputerKind, KINDS } from './kinds.ts';
 import { CREATE_PATH, NEW_PATH, targetPath } from './paths.ts';
 import { type ChosenItem, lockedForm, renderProblems, renderTargetForm } from './target-form.ts';
 
+import type { ConsolePage } from '../../identity/index.ts';
 import type { ConnectorForm } from './descriptors.ts';
 import type { FormValues } from './form-values.ts';
 import type { FieldProblems } from './messages.ts';
 import type { RepoOffer } from './repo-source.ts';
-import type { ConsolePage } from '../../identity/index.ts';
 
 export interface FormPageView {
   readonly csrfToken: string;

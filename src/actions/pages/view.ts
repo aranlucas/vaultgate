@@ -18,10 +18,6 @@ import { type FieldProblems, groupProblems, NO_PROBLEMS } from './messages.ts';
 import { summarise } from './summary.ts';
 import { DESCRIPTION_FIELD, drawnPaths, INTERNAL_FIELD, ITEM_ID_FIELD } from './target-form.ts';
 
-import type { PageCheck } from './check-report.ts';
-import type { GitHubPagesAccess } from './code-github.ts';
-import type { ConnectorForm, FormSwitches } from './descriptors.ts';
-import type { ClientChoice, GrantItem, TargetPageView } from './target-page.ts';
 import type {
   ConsoleAccess,
   ConsoleRenderer,
@@ -33,6 +29,10 @@ import type {
 import type { VaultClient } from '../../vault/client.ts';
 import type { CodeControl } from '../connectors/code/control.ts';
 import type { TargetsService, TargetSummary } from '../targets.ts';
+import type { PageCheck } from './check-report.ts';
+import type { GitHubPagesAccess } from './code-github.ts';
+import type { ConnectorForm, FormSwitches } from './descriptors.ts';
+import type { ClientChoice, GrantItem, TargetPageView } from './target-page.ts';
 import type { MiddlewareHandler } from 'hono';
 import type { DatabaseSync } from 'node:sqlite';
 

@@ -10,9 +10,9 @@ import { CREATE_PATH, NEW_PATH } from './paths.ts';
 import { summarise } from './summary.ts';
 import { activeGrants, clientNames, describeItem } from './view.ts';
 
+import type { ConsoleNavigation, NavChild } from '../../identity/index.ts';
 import type { ComputerRow, ComputersView } from './computers.ts';
 import type { ActionsPagesDependencies } from './view.ts';
-import type { ConsoleNavigation, NavChild } from '../../identity/index.ts';
 
 /**
 ACT-4, ACT-54: the two reasons `describeItem` gives in place of a name.

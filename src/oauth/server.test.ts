@@ -1,3 +1,5 @@
+import { DatabaseSync } from 'node:sqlite';
+
 import { describe, expect, it } from 'vitest';
 
 import { ACTIONS_OFF } from '../test-support/actions-config.ts';
@@ -6,12 +8,11 @@ import { unwrapFail } from '../test-support/result.ts';
 
 import { createAuthorizationServer } from './server.ts';
 
-import type { DatabaseSync } from 'node:sqlite';
-
 const noop = (): undefined => undefined;
 
 describe('createAuthorizationServer', () => {
   it('OAUTH-12 fails on an invalid pre-registered client list', () => {
+    using database = new DatabaseSync(':memory:');
     const result = createAuthorizationServer({
       config: {
         publicUrl: 'https://vault.example.com',
@@ -24,7 +25,7 @@ describe('createAuthorizationServer', () => {
         refreshTokenTtlMs: 1,
         relay: { mcpClient: undefined },
       },
-      db: {} as DatabaseSync,
+      db: database,
       guards: {
         clientInfo: () => ({ ip: undefined, userAgent: undefined }),
         deny: () => new Response('Forbidden', { status: 403 }),

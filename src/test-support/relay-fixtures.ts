@@ -11,12 +11,12 @@ import { createRelaySync, type RequestSync } from '../relay/sync.ts';
 import { InMemoryVaultClient } from './in-memory-vault-client.ts';
 import { captureLogger } from './logging.ts';
 
-import type { StoredItem } from './vault-fixture.ts';
 import type { AuditEvent, AuditSink } from '../audit/event.ts';
 import type { RelayRegistrations } from '../auth/relay-registration.ts';
 import type { IssueMcpToken } from '../relay/mcp-token.ts';
 import type { TailnetPeer, WhoIs } from '../relay/whois.ts';
 import type { ItemSummary } from '../vault/client.ts';
+import type { StoredItem } from './vault-fixture.ts';
 
 export const SCOPED_COLLECTION = '5d0c7a1e-0000-4000-8000-00000000c001';
 const OTHER_COLLECTION = '5d0c7a1e-0000-4000-8000-00000000c002';

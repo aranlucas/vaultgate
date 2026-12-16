@@ -3,8 +3,8 @@ import { OAuthError } from '../errors.ts';
 import { isLoopbackRedirect, isRegisteredRedirect } from '../redirect-uri.ts';
 
 import type { Clock } from '../clock.ts';
-import type { CimdFetcher } from './cimd.ts';
 import type { ClientMode, ClientRecord, ClientsRepo } from '../repositories/clients.ts';
+import type { CimdFetcher } from './cimd.ts';
 
 export interface ResolvedClient {
   readonly clientId: string;

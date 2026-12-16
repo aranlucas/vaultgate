@@ -12,12 +12,12 @@ import { ActionError } from '../../errors.ts';
 
 import { messageOf } from './failures.ts';
 
-import type { SshOperation } from './operation.ts';
-import type { SshCredential, SshDestination, SshPolicy } from './schemas.ts';
-import type { SshAuth, SshConnection, SshSession, SshSessionFactory } from './session.ts';
 import type { Logger } from '../../../logger.ts';
 import type { InjectedValues } from '../../scrub.ts';
 import type { ConnectorOutput, RunContext } from '../connector.ts';
+import type { SshOperation } from './operation.ts';
+import type { SshCredential, SshDestination, SshPolicy } from './schemas.ts';
+import type { SshAuth, SshConnection, SshSession, SshSessionFactory } from './session.ts';
 
 export type SshRunContext = RunContext<SshDestination, SshCredential, SshPolicy>;
 

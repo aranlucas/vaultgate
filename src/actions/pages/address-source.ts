@@ -9,8 +9,8 @@
  */
 import { fieldName, type FormValues } from './form-values.ts';
 
-import type { ConnectorForm, FieldDescriptor } from './descriptors.ts';
 import type { ItemSummary } from '../../vault/client.ts';
+import type { ConnectorForm, FieldDescriptor } from './descriptors.ts';
 
 export const ADDRESS_FROM_FIELD = 'address_from';
 

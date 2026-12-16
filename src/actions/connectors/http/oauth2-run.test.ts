@@ -21,13 +21,13 @@ import {
 import { unwrapFail, unwrapOk } from '../../../test-support/result.ts';
 import { ActionError } from '../../errors.ts';
 
-import type { HttpOperation } from './operation.ts';
 import type { PinnedRequest } from '../../../net/pinned-https.ts';
 import type {
   Answer,
   ContextOptions,
   FakeTransport,
 } from '../../../test-support/http-connector.ts';
+import type { HttpOperation } from './operation.ts';
 
 const GET_INVOICES: HttpOperation = { method: 'GET', path: '/invoices?organization_id=10234' };
 

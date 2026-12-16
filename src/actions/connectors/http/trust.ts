@@ -8,8 +8,8 @@
  */
 import { pinnedCertificateCheck } from '../../../net/certificate-pin.ts';
 
-import type { HttpDestination } from './schemas.ts';
 import type { PinnedRequest } from '../../../net/pinned-https.ts';
+import type { HttpDestination } from './schemas.ts';
 
 export type DestinationTrust = Pick<PinnedRequest, 'certificate' | 'ca'>;
 

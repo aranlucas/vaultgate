@@ -28,11 +28,11 @@ import { KINDS } from './kinds.ts';
 import { callsPath, checkPath, CREATE_PATH, editPath, targetPath } from './paths.ts';
 import { grantsCard, manageCard } from './target-grants.ts';
 
+import type { ConsolePage } from '../../identity/index.ts';
+import type { TargetSummary } from '../targets.ts';
 import type { CallItem } from './calls.ts';
 import type { ComputerSummary } from './summary.ts';
 import type { ClientChoice, GrantItem } from './target-grants.ts';
-import type { ConsolePage } from '../../identity/index.ts';
-import type { TargetSummary } from '../targets.ts';
 
 export interface TargetPageView {
   readonly csrfToken: string;

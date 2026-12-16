@@ -27,11 +27,11 @@ import { type SyncState, VaultSyncRunner } from './supervisor-sync.ts';
 import { messageDataSchema } from './types.ts';
 import { BwServeVaultClient } from './vault-client.ts';
 
-import type { ServeHandle } from './serve-process.ts';
 import type { Config } from '../config/index.ts';
 import type { Logger } from '../logger.ts';
 import type { VaultClient } from '../vault/client.ts';
 import type { VaultCredentialOrigin } from '../vault/connection.ts';
+import type { ServeHandle } from './serve-process.ts';
 
 /**
 Where the running credentials came from and which server they name (VAULT-18).

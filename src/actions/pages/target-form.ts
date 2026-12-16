@@ -25,10 +25,10 @@ import { fieldName, type FormValues } from './form-values.ts';
 import { itemFields } from './item-fields.ts';
 import { itemChips, itemLine } from './item-view.ts';
 
+import type { ItemSummary } from '../../vault/client.ts';
 import type { ConnectorForm } from './descriptors.ts';
 import type { FieldProblems } from './messages.ts';
 import type { RepoOffer } from './repo-source.ts';
-import type { ItemSummary } from '../../vault/client.ts';
 
 export const CONNECTOR_FIELD = 'connector';
 export const NAME_FIELD = 'name';

@@ -11,10 +11,10 @@ import { VaultError } from '../vault/client.ts';
 import { createRunSupport } from './run-support.ts';
 import { createSecretHolder } from './secrets.ts';
 
-import type { TargetRow } from './targets-schemas.ts';
 import type { AuditEvent } from '../audit/event.ts';
 import type { Lookup } from '../net/ip-ranges.ts';
 import type { RunSupport } from './connectors/connector.ts';
+import type { TargetRow } from './targets-schemas.ts';
 
 const TOKEN_HOST = { host: 'login.microsoftonline.com', tls: true };
 

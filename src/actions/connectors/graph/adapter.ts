@@ -16,10 +16,10 @@ import { createTokenCache } from './cache.ts';
 import { type ExchangePlan, exchangePlan, type TokenCredential } from './exchange.ts';
 import { requestToken } from './token.ts';
 
-import type { TokenGrant } from './token-response.ts';
 import type { PinnedFetch } from '../../../net/pinned-https.ts';
 import type { InjectedValues } from '../../scrub.ts';
 import type { RunSupport } from '../connector.ts';
+import type { TokenGrant } from './token-response.ts';
 
 export interface TokenDependencies {
   readonly transport: PinnedFetch;

@@ -5,11 +5,11 @@
  * what the connector answers about saves, deletions and its own
  * availability. Re-exported by `./connector.ts`.
  */
-import type { RunContext, TargetDocuments } from './context.ts';
 import type { Logger } from '../../logger.ts';
 import type { Result } from '../../result.ts';
 import type { ActionsAuditSink } from '../audit.ts';
 import type { ActionError } from '../errors.ts';
+import type { RunContext, TargetDocuments } from './context.ts';
 
 /**
  * A target's documents, injected values and pinned endpoints lent to a

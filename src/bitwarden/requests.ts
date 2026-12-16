@@ -1,8 +1,8 @@
 /**
 Request paths and response shaping shared by the vault client's read operations.
 */
-import type { StatusTemplate } from './types.ts';
 import type { SearchQuery, VaultStatus } from '../vault/client.ts';
+import type { StatusTemplate } from './types.ts';
 
 export const DEFAULT_SERVER_URL = 'https://vault.bitwarden.com';
 

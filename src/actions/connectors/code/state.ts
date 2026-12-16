@@ -12,11 +12,11 @@
 import { recordBuild, recordRefusal, type Refusal } from './build-events.ts';
 import { isRemembered } from './refusals.ts';
 
-import type { BuildEnd, BuildOutcome, BuildRequest, Trigger } from './builds.ts';
-import type { ResolvedReference } from './github.ts';
 import type { Result } from '../../../result.ts';
 import type { ActionError, ActionErrorCode } from '../../errors.ts';
 import type { ConnectorServices } from '../connector.ts';
+import type { BuildEnd, BuildOutcome, BuildRequest, Trigger } from './builds.ts';
+import type { ResolvedReference } from './github.ts';
 
 export interface CurrentSnapshot {
   readonly key: string;

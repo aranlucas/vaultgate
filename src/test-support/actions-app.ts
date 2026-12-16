@@ -16,10 +16,10 @@ import {
   type TestConfigOverrides,
 } from './test-app.ts';
 
-import type { EchoConnector } from './fake-connector.ts';
 import type { AnyConnector } from '../actions/connectors/connector.ts';
 import type { AuditEvent } from '../audit/event.ts';
 import type { App } from '../http/app.ts';
+import type { EchoConnector } from './fake-connector.ts';
 
 export interface ActionsApp extends TestApp {
   readonly harness: ActionsHarness;

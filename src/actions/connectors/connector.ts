@@ -7,14 +7,14 @@
  * it for the duration of `run` only (ACT-50). Output is raw: the engine
  * scrubs it (ACT-51) and cuts it at the cap (ACT-52).
  */
-import type { Endpoint, RunContext, TargetDocuments } from './context.ts';
-import type { ConnectorOutput, OperationDescription } from './output.ts';
-import type { ConnectorControl, ConnectorServices } from './stateful.ts';
-import type { ConnectorTool, TargetCapabilities } from './tool.ts';
 import type { ConnectorKind } from '../../config/actions.ts';
 import type { Result } from '../../result.ts';
 import type { ActionError } from '../errors.ts';
 import type { PolicyDecision } from '../policy.ts';
+import type { Endpoint, RunContext, TargetDocuments } from './context.ts';
+import type { ConnectorOutput, OperationDescription } from './output.ts';
+import type { ConnectorControl, ConnectorServices } from './stateful.ts';
+import type { ConnectorTool, TargetCapabilities } from './tool.ts';
 import type { z } from 'zod';
 
 export type {

@@ -10,13 +10,13 @@ import { openArchive } from './archive.ts';
 import { extractionFingerprint, snapshotKey } from './keys.ts';
 import { GITHUB_API_HOST, GITHUB_ARCHIVE_HOST } from './schemas.ts';
 
+import type { PinnedFetch } from '../../../net/pinned-https.ts';
+import type { ConnectorServices, RunContext, TargetAccess } from '../connector.ts';
 import type { GitHubAccess } from './github-http.ts';
 import type { CodeDocuments } from './keys.ts';
 import type { ContentType } from './schemas.ts';
 import type { BuildSpec, SnapshotMeta } from './sidecar-schemas.ts';
 import type { SidecarClient } from './sidecar.ts';
-import type { PinnedFetch } from '../../../net/pinned-https.ts';
-import type { ConnectorServices, RunContext, TargetAccess } from '../connector.ts';
 
 export type Trigger = 'save' | 'operator' | 'call';
 

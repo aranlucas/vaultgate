@@ -16,9 +16,9 @@ import { auditPrefix, CREDENTIAL_PREFIX, hashCredential, mintCredential } from '
 import { OAuthError } from './errors.ts';
 import { type FormFields, readForm, requireField } from './form.ts';
 
-import type { OAuthContext, OAuthHandler } from './request-context.ts';
 import type { SessionState } from '../identity/session-manager.ts';
 import type { Scope } from '../scopes/registry.ts';
+import type { OAuthContext, OAuthHandler } from './request-context.ts';
 
 const MAX_FORM_BYTES = 16 * 1024;
 
