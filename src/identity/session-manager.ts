@@ -20,7 +20,7 @@ export interface SessionState {
   readonly expiresAt: number;
   readonly reauthenticatedAt: number | undefined;
   /**
-  True inside the five minute window after a password re-check (ID-15).
+  True inside the five minute window after a code re-check (ID-15).
   */
   readonly isReauthenticated: boolean;
 }
@@ -39,11 +39,11 @@ interface StartedSession {
 }
 
 export interface SessionManager {
-  start(operatorId: string, client: ClientInfo): StartedSession;
+  start(operatorId: string, client: ClientInfo, binding: string): StartedSession;
   /**
   Looks a cookie value up, expiring or refreshing it as ID-14 requires.
   */
-  resolve(sessionId: string | undefined): SessionState | undefined;
+  resolve(sessionId: string | undefined, binding: string): SessionState | undefined;
   end(idHash: string): void;
   endOthers(operatorId: string, keepIdHash: string): number;
   markReauthenticated(idHash: string): void;
@@ -72,11 +72,11 @@ function toState(record: SessionRecord, now: number): SessionState {
 export function createSessionManager(dependencies: SessionManagerDependencies): SessionManager {
   const { sessions, random, clock, absoluteTtlMs } = dependencies;
   return {
-    start: (operatorId, client) => {
+    start: (operatorId, client, binding) => {
       const now = clock();
       const id = generateSessionId(random);
       const record: SessionRecord = {
-        idHash: hashSessionId(id),
+        idHash: hashSessionId(JSON.stringify([binding, id])),
         operatorId,
         createdAt: now,
         lastSeenAt: now,
@@ -89,11 +89,11 @@ export function createSessionManager(dependencies: SessionManagerDependencies): 
       sessions.insert(record);
       return { id, state: toState(record, now) };
     },
-    resolve: (sessionId) => {
+    resolve: (sessionId, binding) => {
       if (sessionId === undefined) {
         return;
       }
-      const record = sessions.findByIdHash(hashSessionId(sessionId));
+      const record = sessions.findByIdHash(hashSessionId(JSON.stringify([binding, sessionId])));
       if (record === undefined) {
         return;
       }

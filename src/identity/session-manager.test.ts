@@ -14,11 +14,9 @@ function manager(): { sessions: SessionManager; advance: (ms: number) => void } 
   stores.operators.create({
     id: 'op-1',
     email: 'ada@example.com',
-    passwordHash: 'x',
     totpSecretCiphertext: undefined,
     totpLastStep: undefined,
     createdAt: 0,
-    passwordChangedAt: 0,
   });
   return {
     sessions: createSessionManager({
@@ -36,7 +34,7 @@ function manager(): { sessions: SessionManager; advance: (ms: number) => void } 
 describe('createSessionManager', () => {
   it('ID-14 ID-16 starts a session whose id is only ever stored hashed', () => {
     const { sessions } = manager();
-    const started = sessions.start('op-1', { ip: '203.0.113.7', userAgent: 'ua' });
+    const started = sessions.start('op-1', { ip: '203.0.113.7', userAgent: 'ua' }, 'test');
     const [record] = sessions.list('op-1');
     expect(started.id).toHaveLength(43);
     expect(record?.idHash).toBe(started.state.idHash);
@@ -54,28 +52,28 @@ describe('createSessionManager', () => {
 
   it('ID-14 resolves, refreshes and expires', () => {
     const { sessions, advance } = manager();
-    const { id } = sessions.start('op-1', { ip: undefined, userAgent: undefined });
+    const { id } = sessions.start('op-1', { ip: undefined, userAgent: undefined }, 'test');
     advance(HOUR - 1);
-    const refreshed = sessions.resolve(id);
+    const refreshed = sessions.resolve(id, 'test');
     advance(HOUR);
-    const expired = sessions.resolve(id);
+    const expired = sessions.resolve(id, 'test');
     expect(refreshed?.expiresAt).toBe(1_000_000 + 2 * HOUR - 1);
     expect(expired).toBeUndefined();
-    expect(sessions.resolve(id)).toBeUndefined();
-    expect(sessions.resolve(undefined)).toBeUndefined();
+    expect(sessions.resolve(id, 'test')).toBeUndefined();
+    expect(sessions.resolve(undefined, 'test')).toBeUndefined();
     expect(sessions.list('op-1')).toStrictEqual([]);
   });
 
   it('ID-15 marks re-authentication and ends other sessions', () => {
     const { sessions, advance } = manager();
-    const first = sessions.start('op-1', { ip: undefined, userAgent: undefined });
-    const second = sessions.start('op-1', { ip: undefined, userAgent: undefined });
+    const first = sessions.start('op-1', { ip: undefined, userAgent: undefined }, 'test');
+    const second = sessions.start('op-1', { ip: undefined, userAgent: undefined }, 'test');
     sessions.markReauthenticated(first.state.idHash);
     advance(1);
-    expect(sessions.resolve(first.id)?.isReauthenticated).toBe(true);
+    expect(sessions.resolve(first.id, 'test')?.isReauthenticated).toBe(true);
     expect(sessions.endOthers('op-1', first.state.idHash)).toBe(1);
-    expect(sessions.resolve(second.id)).toBeUndefined();
+    expect(sessions.resolve(second.id, 'test')).toBeUndefined();
     sessions.end(first.state.idHash);
-    expect(sessions.resolve(first.id)).toBeUndefined();
+    expect(sessions.resolve(first.id, 'test')).toBeUndefined();
   });
 });

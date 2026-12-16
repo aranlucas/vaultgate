@@ -58,23 +58,12 @@ newest release.
 
 ## First run: create the operator account
 
-vaultgate has no accounts until you complete the one-time setup page, whose
-URL contains a bootstrap token printed once to the log at start-up:
-
-```sh
-az containerapp logs show --name vaultgate --resource-group rg-vaultgate --tail 200 \
-  | grep 'setup?token='
-```
-
-Open the printed `https://<app>.azurecontainerapps.io/setup?token=…` link
-within 15 minutes, create the operator account and enrol TOTP. The
-deployment's `bootstrapInstructions` output repeats this command with your
-names filled in. If the token expired, restart the app to mint a new one:
-
-```sh
-az containerapp revision restart --name vaultgate --resource-group rg-vaultgate \
-  --revision "$(az containerapp revision list --name vaultgate --resource-group rg-vaultgate --query '[0].name' -o tsv)"
-```
+Use an image built from this fork. Configure the Container App with the
+[Sidequest client and operator settings](../../README.md#sidequest-operator-sign-in)
+before starting it. Use secret references for the client secret, Better Auth secret
+and initial bootstrap token. The template does not provision these settings.
+Open `/setup` at the public origin within 30 minutes, sign in through Sidequest
+and enter the configured setup token to enrol TOTP. Remove the token after setup.
 
 `/readyz` returns `503` until the Bitwarden vault has been unlocked and
 synced once; the readiness probe tolerates a couple of minutes for that.

@@ -6,7 +6,7 @@ import {
   OTHER_CLIENT_ID,
 } from '../../test-support/actions-fixtures.ts';
 import { createPagesHarness, signedInOperator } from '../../test-support/actions-pages.ts';
-import { compact, pageText, PASSWORD } from '../../test-support/identity-app.ts';
+import { compact, pageText, confirmation } from '../../test-support/identity-app.ts';
 
 import { createClientTargets } from './client-grants.ts';
 
@@ -40,7 +40,7 @@ describe('the computers row of an agent’s card', () => {
     expect(markup).not.toContain('<form');
   });
 
-  it('ACT-9 says so for an agent with no grant, whether or not the password is confirmed', async () => {
+  it('ACT-9 says so for an agent with no grant, whether or not the code is confirmed', async () => {
     const harness = createPagesHarness();
     await createHttpTarget(harness.actions);
     expect(render(harness, OTHER_CLIENT_ID)).toContain(
@@ -51,7 +51,7 @@ describe('the computers row of an agent’s card', () => {
 });
 
 describe('the Agents page’s matrix of grants', () => {
-  it('ACT-9 ID-15 draws who may use what, and turns each square into a grant or removal once the password is confirmed', async () => {
+  it('ACT-9 ID-15 draws who may use what, and turns each square into a grant or removal once the code is confirmed', async () => {
     const harness = createPagesHarness();
     harness.clients.push(
       { clientId: CLIENT_ID, clientName: 'Agent One' },
@@ -67,7 +67,7 @@ describe('the Agents page’s matrix of grants', () => {
     expect(before).not.toContain('action="/account/actions/clients/');
     await locked.browser.submit('/account/reauthenticate', {
       csrf: locked.csrf,
-      password: PASSWORD,
+      code: confirmation(locked.browser),
     });
     const markup = compact(await pageText(locked.browser, '/account/agents'));
     expect(markup).toContain(`action="/account/actions/clients/${CLIENT_ID}/grants/revoke"`);

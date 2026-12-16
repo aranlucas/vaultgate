@@ -16,9 +16,9 @@ import { accountSubject, ipSubject } from './login-throttle.ts';
 import { renderTotpRotation } from './pages/account.ts';
 import { unlockPage } from './pages/console-pages.ts';
 import { renderRecoveryCodes } from './pages/recovery-codes.ts';
-import { checkPasswordPolicy, hashPassword, isCorrectPassword } from './password.ts';
 import { loginLocation, safeNextPath } from './provider.ts';
 import { generateRecoveryCodes, hashRecoveryCode } from './recovery-codes.ts';
+import { verifySecondFactor } from './routes-login.ts';
 import { describeEnrolment, generateTotpSecret, verifyTotp } from './totp.ts';
 
 import type { IdentityServices } from './services.ts';
@@ -30,8 +30,8 @@ import type { Hono } from 'hono';
 ID-24: matched as an own property, so `?notice=constructor` names no notice rather than answering 500.
 */
 const NOTICES: Readonly<Record<string, string>> = {
-  reauthenticated: 'Password confirmed. Sensitive actions are available for five minutes.',
-  'password-changed': 'Password changed. Every other session has been signed out.',
+  reauthenticated: 'Code confirmed. Sensitive actions are available for five minutes.',
+
   'totp-rotated': 'Your authenticator has been replaced.',
   'email-set': 'E-mail address saved. Sign in with it from now on.',
   'email-changed': 'E-mail address changed. Sign in with the new one from now on.',
@@ -70,7 +70,7 @@ export function requireAuthenticated(
 }
 
 /**
-ID-15: the sensitive actions additionally need a password check within five minutes.
+ID-15: the sensitive actions additionally need a code check within five minutes.
 */
 export function requireReauthenticated(
   context: IdentityContext,
@@ -119,7 +119,7 @@ function gate(services: IdentityServices, check: typeof requireAuthenticated): S
  * The two gates another layer's `POST /account/*` passes through: ID-18 and
  * ID-15 for a sensitive change (`sensitiveAction`), and ID-18 alone for a
  * write that changes no setting (`operatorAction`, ACT-108's Rebuild index):
- * the session and the synchroniser token without the password confirmation.
+ * the session and the synchroniser token without the code confirmation.
  */
 export function actionGates(services: IdentityServices): {
   readonly sensitiveAction: SensitiveAction;
@@ -147,10 +147,10 @@ export function auditEvent(
   };
 }
 
-const REAUTHENTICATION_REFUSED = 'That password was not recognised.';
+const REAUTHENTICATION_REFUSED = 'That code was not recognised.';
 
 /**
-A wrong password shows the form it came from again: the account page, or Unlock editing (ID-15).
+A wrong code shows the form it came from again: the account page, or Unlock editing (ID-15).
 */
 async function refusedReauthentication(
   context: IdentityContext,
@@ -177,7 +177,7 @@ async function reauthenticate(context: IdentityContext, services: IdentityServic
   const next = safeNextPath(form.get('next'), ACCOUNT_PATH);
   const subjects = [ipSubject(services.guards.clientInfo(context).ip), accountSubject(operator)];
   await services.delay(services.throttle.delayFor(subjects));
-  const isCorrect = await isCorrectPassword(field(form, 'password'), operator.passwordHash);
+  const isCorrect = verifySecondFactor(services, operator, field(form, 'code')) !== undefined;
   services.throttle.record(subjects, isCorrect);
   if (!isCorrect) {
     services.audit.record({
@@ -189,25 +189,6 @@ async function reauthenticate(context: IdentityContext, services: IdentityServic
   services.sessions.markReauthenticated(session.idHash);
   services.audit.record(auditEvent(context, services, 'reauthentication.succeeded', operator.id));
   return context.redirect(next === ACCOUNT_PATH ? '/account?notice=reauthenticated' : next, 303);
-}
-
-async function changePassword(context: IdentityContext, services: IdentityServices) {
-  const form = await readForm(context);
-  const authenticated = requireReauthenticated(context, services, form);
-  if (authenticated instanceof Response) {
-    return authenticated;
-  }
-  const { session, operator } = authenticated;
-  const password = checkPasswordPolicy(field(form, 'password'));
-  if (!password.ok) {
-    const options = { error: password.error.message, status: 400 } as const;
-    return accountResponse(context, services, authenticated, options);
-  }
-  const hash = await hashPassword(password.value, services.random, services.passwordParameters);
-  services.stores.operators.updatePasswordHash(operator.id, hash, services.clock());
-  services.sessions.endOthers(operator.id, session.idHash);
-  services.audit.record(auditEvent(context, services, 'password.changed', operator.id));
-  return context.redirect('/account?notice=password-changed', 303);
 }
 
 async function rotateTotp(context: IdentityContext, services: IdentityServices) {
@@ -245,8 +226,11 @@ async function rotateTotp(context: IdentityContext, services: IdentityServices) 
     const view = { csrfToken: session.csrfToken, enrolment, error: 'the code was not accepted' };
     return context.html(renderTotpRotation(view), 400);
   }
-  services.stores.operators.updateTotpSecret(operator.id, services.totpBox.seal(secret));
-  services.stores.operators.updateTotpLastStep(operator.id, step);
+  const ciphertext = services.totpBox.seal(secret);
+  transaction(services.database, () => {
+    services.stores.operators.updateTotpSecret(operator.id, ciphertext);
+    services.stores.operators.consumeTotpStep(operator.id, ciphertext, step);
+  });
   clearStateCookie(context, services);
   services.audit.record(auditEvent(context, services, 'totp.rotated', operator.id));
   return context.redirect('/account?notice=totp-rotated', 303);
@@ -285,7 +269,7 @@ export function registerAccountRoutes(
     return accountResponse(context, services, { session, operator }, { notice });
   });
   app.post('/account/reauthenticate', (context) => reauthenticate(context, services));
-  app.post('/account/password', (context) => changePassword(context, services));
+
   app.post('/account/totp/rotate', (context) => rotateTotp(context, services));
   app.post('/account/recovery-codes', (context) => regenerateRecoveryCodes(context, services));
 }

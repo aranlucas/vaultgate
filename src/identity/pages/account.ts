@@ -1,6 +1,6 @@
 /**
  * The console's Account & security page (ID-15): who is signed in, the
- * browser sessions, and the sensitive actions, each behind a password
+ * browser sessions, and the sensitive actions, each behind a code
  * confirmation that lasts five minutes. The vault connection, the connected
  * agents and the audit export have pages of their own.
  */
@@ -44,9 +44,9 @@ export interface AccountView {
 const SESSION_COLUMNS = ['Started', 'Last seen', 'Address', 'Browser'] as const;
 
 const CONFIRM_NOTE =
-  'Changing your password or e-mail address, setting up a new authenticator or new recovery ' +
+  'Changing your e-mail address, setting up a new authenticator or new recovery ' +
   'codes, changing the vault connection, exporting the audit log and every change to a ' +
-  'connection need your password first. The confirmation lasts five minutes.';
+  'connection need your authenticator code first. The confirmation lasts five minutes.';
 
 function sessionRow(session: SessionView): Html {
   const started = html`<span class="cell-main"
@@ -66,30 +66,22 @@ function actionForm(action: string, csrfToken: string, label: string, body: Html
 }
 
 /**
-ID-15: the password check that opens the sensitive actions, then returns to `next`.
+ID-15: the code check that opens the sensitive actions, then returns to `next`.
 */
 export function reauthenticateForm(csrfToken: string, next: string): Html {
   return html`<form method="post" action="/account/reauthenticate">
     ${hidden('csrf', csrfToken)} ${hidden('next', next)}
     <label
-      >Password
-      <input name="password" type="password" required autocomplete="current-password" />
+      >Authenticator code or recovery code
+      <input name="code" required autocomplete="one-time-code" />
     </label>
     <button type="submit" class="primary">Confirm</button>
   </form>`;
 }
 
 function sensitiveActions(view: AccountView, email: string): Html {
-  const passwordField = html`<label
-    >New password
-    <input name="password" type="password" required minlength="12" maxlength="256" />
-  </label>`;
   return html`<div class="grid-2">
     ${changeEmailSection(email, view.csrfToken)}
-    <section class="card">
-      ${cardHead('Password', 'At least 12 characters. Every other session is signed out.')}
-      ${actionForm('/account/password', view.csrfToken, 'Change password', passwordField)}
-    </section>
     <section class="card">
       ${cardHead('Authenticator', 'Replace the app that gives you sign-in codes.')}
       ${actionForm('/account/totp/rotate', view.csrfToken, 'Set up a new authenticator', html``)}

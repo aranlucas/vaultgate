@@ -6,7 +6,7 @@ import { type ConsoleRenderer, createConsoleRenderer } from './console-chrome.ts
 import { createLoginThrottle } from './login-throttle.ts';
 import { notFound } from './not-found.ts';
 import { EMPTY } from './pages/template.ts';
-import { createLocalProvider, type IdentityProvider } from './provider.ts';
+import { createOidcProvider, type IdentityProvider } from './provider.ts';
 import { createIdentityStores } from './repositories/index.ts';
 import { actionGates, type SensitiveAction } from './routes-account.ts';
 import { type ConsoleAccess, consoleAccess } from './routes-console.ts';
@@ -17,7 +17,6 @@ import { createStateCodec } from './state-cookie.ts';
 
 import type { IdentityEnvironment } from './context.ts';
 import type { Guards } from './guards.ts';
-import type { ScryptParameters } from './password.ts';
 import type { Clock, Delay, RandomSource } from './primitives.ts';
 import type {
   ConnectedClientsRenderer,
@@ -25,6 +24,7 @@ import type {
   IdentityServices,
   NavigationProvider,
 } from './services.ts';
+import type { SharedAuth } from './shared-auth.ts';
 import type { AuditSink } from '../audit/event.ts';
 import type { Config } from '../config/index.ts';
 import type { Logger } from '../logger.ts';
@@ -46,7 +46,6 @@ export type {
 export type { ConsolePage, NavChild } from './pages/console.ts';
 export type { SessionState } from './session-manager.ts';
 export { createGuards, type Guards } from './guards.ts';
-export { CURRENT_PARAMETERS } from './password.ts';
 
 type IdentityConfig = Pick<Config, 'publicUrl' | 'trustProxy' | 'sessionTtlMs' | 'secrets'>;
 
@@ -63,7 +62,7 @@ export interface IdentityDependencies {
   because the OAuth authorization server shares them.
   */
   readonly guards: Guards;
-  readonly passwordParameters: ScryptParameters;
+  readonly shared: SharedAuth;
   /**
   The account page's connected-clients section, supplied by the OAuth layer; empty without one.
   */
@@ -150,7 +149,6 @@ export function createIdentity(dependencies: IdentityDependencies): Identity {
     publicUrl: config.publicUrl,
     presetToken: config.secrets.bootstrapToken,
     logger,
-    random,
     clock,
   });
   const services: IdentityServices = {
@@ -174,7 +172,7 @@ export function createIdentity(dependencies: IdentityDependencies): Identity {
     random,
     clock,
     delay,
-    passwordParameters: dependencies.passwordParameters,
+    shared: dependencies.shared,
     absoluteSessionTtlMs: config.sessionTtlMs,
     connectedClients: dependencies.connectedClients ?? (() => EMPTY),
     sections: dependencies.sections ?? {},
@@ -186,7 +184,7 @@ export function createIdentity(dependencies: IdentityDependencies): Identity {
     routes: createIdentityRoutes(services),
     attachSession: attachSession(services),
     notFound,
-    provider: createLocalProvider(),
+    provider: createOidcProvider(),
     bootstrap,
     cookiePolicy,
     ...actionGates(services),

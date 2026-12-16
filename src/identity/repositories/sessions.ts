@@ -36,7 +36,7 @@ export interface SessionsStore {
   setReauthenticatedAt(idHash: string, at: number): void;
   delete(idHash: string): void;
   /**
-  Ends every other session of the operator (password change, ID-15 / OPS incident table).
+  Ends every other session of the operator (OPS incident table).
   */
   deleteOthersForOperator(operatorId: string, keepIdHash: string): number;
 }

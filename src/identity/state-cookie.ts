@@ -9,8 +9,9 @@ export const STATE_TTL_MS = 10 * MS_PER_MINUTE;
 const stateSchema = z.object({
   csrfToken: z.string().min(1),
   expiresAt: z.number().int(),
+
   setupSecret: z.string().optional(),
-  passwordVerifiedOperatorId: z.string().optional(),
+  binding: z.string().optional(),
   pendingTotpSecret: z.string().optional(),
 });
 
@@ -18,7 +19,7 @@ const stateSchema = z.object({
  * Short-lived browser state carried across the multi-step forms, sealed in
  * the state cookie: a synchroniser token for anonymous forms, the TOTP
  * secret being enrolled (base64) and, mid-login, which operator has passed
- * the password step. Nothing here is stored server-side.
+ * shared sign-in. Nothing here is stored server-side.
  */
 export type BrowserState = z.output<typeof stateSchema>;
 

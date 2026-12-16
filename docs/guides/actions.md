@@ -83,7 +83,7 @@ search.
 Every change (create, edit, enable, disable, delete, grant, remove a grant, close sessions) needs
 a fresh password confirmation, which lasts five minutes as for every other sensitive action; the
 top bar shows how long is left. Until then the pages show the connection, and each form gives way
-to **Unlock editing**, which asks for your password and brings you back to the same page.
+to **Unlock editing**, which asks for your authenticator code and brings you back to the same page.
 
 A target whose stored documents no longer pass validation (for example after an upgrade that
 tightened a rule) is marked `target_invalid` with the reason, refuses every call, and can be
@@ -899,7 +899,7 @@ remove a grant, which also closes that client's sessions on the target.
 
 The **Agents** page shows every grant at once under **Who can use what**: one row per connection,
 one column per connected agent, and a filled square where the agent may use the connection. Once
-your password is confirmed, each square is a button that grants or removes that one grant, with
+your authenticator code is confirmed, each square is a button that grants or removes that one grant, with
 exactly the checks and the audit event of the connection's own page, and brings you back to the
 matrix. Each agent's card above it names the connections it may use, linking to them.
 

@@ -7,7 +7,7 @@ import {
   csrfOf,
   type Harness,
   pageText,
-  PASSWORD,
+  confirmation,
   setUpOperator,
 } from '../test-support/identity-app.ts';
 
@@ -22,7 +22,7 @@ const FIVE_MINUTES = 5 * 60_000;
 async function confirmedBrowser(harness: Harness): Promise<{ browser: Browser; csrf: string }> {
   const { browser } = await setUpOperator(harness);
   const csrf = csrfOf(await pageText(browser, '/account'));
-  await browser.submit('/account/reauthenticate', { csrf, password: PASSWORD });
+  await browser.submit('/account/reauthenticate', { csrf, code: confirmation(browser) });
   return { browser, csrf };
 }
 
@@ -46,7 +46,7 @@ describe('GET /account/vault', () => {
     expect(markup).toContain('>none since start-up<');
     expect(markup).toContain('>unknown until the vault is ready<');
     expect(markup).toContain(
-      'href="/account/unlock?next=%2Faccount%2Fvault">Confirm your password</a>',
+      'href="/account/unlock?next=%2Faccount%2Fvault">Confirm your authenticator code</a>',
     );
     expect(markup).not.toContain('action="/account/vault"');
   });
@@ -223,7 +223,7 @@ describe('POST /account/vault', () => {
     const fields = { csrf, client_id: 'user.next', ...SECRETS };
     const denied = await browser.submit('/account/vault', fields);
     expect(denied.status).toBe(403);
-    await browser.submit('/account/reauthenticate', { csrf, password: PASSWORD });
+    await browser.submit('/account/reauthenticate', { csrf, code: confirmation(browser) });
     harness.advance(FIVE_MINUTES + 1);
     const stale = await browser.submit('/account/vault', fields);
     expect(stale.status).toBe(403);

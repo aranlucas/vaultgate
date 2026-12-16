@@ -130,12 +130,10 @@ function ensureOperator(identity: IdentityHarness, operatorId: string): void {
   if (identity.stores.operators.findById(operatorId) === undefined) {
     run(
       identity.database,
-      `INSERT INTO operators (id, email, display_name, password_hash, created_at, password_changed_at)
-        VALUES (?, ?, '', ?, ?, ?)`,
+      `INSERT INTO operators (id, email, display_name, created_at)
+        VALUES (?, ?, '', ?)`,
       operatorId,
       `${operatorId}@example.com`,
-      'hash',
-      0,
       0,
     );
   }
@@ -251,12 +249,12 @@ export function createOAuthHarness(options: HarnessOptions = {}): OAuthHarness {
     },
     signIn: (operatorId = OPERATOR_ID, signInOptions = {}) => {
       ensureOperator(identity, operatorId);
-      const started = sessions.start(operatorId, { ip: CLIENT_IP, userAgent: 'test' });
+      const started = sessions.start(operatorId, { ip: CLIENT_IP, userAgent: 'test' }, 'test');
       if (signInOptions.reauthenticated === true) {
         sessions.markReauthenticated(started.state.idHash);
       }
       return {
-        session: sessions.resolve(started.id) ?? started.state,
+        session: sessions.resolve(started.id, 'test') ?? started.state,
         headers: {
           cookie: `${cookieName}=${started.id}`,
           origin: new URL(config.publicUrl).origin,

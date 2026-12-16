@@ -79,7 +79,7 @@ export interface ConsolePage {
   readonly crumbs: readonly Crumb[];
   readonly body: Html;
   /**
-  Where "Unlock editing" comes back to once the password is confirmed: this page's own path.
+  Where "Unlock editing" comes back to once the code is confirmed: this page's own path.
   */
   readonly returnTo: string;
 }
@@ -87,7 +87,7 @@ export interface ConsolePage {
 export const UNLOCK_PATH = '/account/unlock';
 
 /**
-The page that confirms the password (ID-15) and then returns to `next`.
+The page that confirms the code (ID-15) and then returns to `next`.
 */
 export function unlockPath(next: string): string {
   return `${UNLOCK_PATH}?next=${encodeURIComponent(next)}`;
@@ -206,9 +206,7 @@ function crumbList(crumbs: readonly Crumb[]): Html {
 
 function lockChip(lock: EditLock, returnTo: string): Html {
   if (lock.isUnlocked) {
-    return html`<span
-      class="lock-chip is-unlocked"
-      title="A password confirmation lasts five minutes"
+    return html`<span class="lock-chip is-unlocked" title="A code confirmation lasts five minutes"
       >${icon('unlock')}Editing unlocked · ${lock.minutesLeft} min left</span
     >`;
   }

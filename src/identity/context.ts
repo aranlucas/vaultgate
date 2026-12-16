@@ -6,7 +6,10 @@ import type { RequestIdVariables } from 'hono/request-id';
  * Request-scoped types shared by the browser helpers, the guards and the
  * route handlers. A leaf module so none of them depend on each other.
  */
-export type IdentityVariables = RequestIdVariables & { session: SessionState | undefined };
+export type IdentityVariables = RequestIdVariables & {
+  binding: string | undefined;
+  session: SessionState | undefined;
+};
 
 export interface IdentityEnvironment {
   readonly Variables: IdentityVariables;

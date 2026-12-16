@@ -11,15 +11,8 @@ import {
   setStateCookie,
 } from './browser.ts';
 import { generateCsrfToken } from './csrf.ts';
-import { normaliseEmail } from './email.ts';
-import { accountSubject, emailSubject, ipSubject } from './login-throttle.ts';
-import {
-  LOGIN_FAILURE_MESSAGE,
-  type LoginMode,
-  renderPasswordStep,
-  renderSecondStep,
-} from './pages/login.ts';
-import { hashPassword, isCorrectPassword, requiresRehash } from './password.ts';
+import { accountSubject, ipSubject } from './login-throttle.ts';
+import { LOGIN_FAILURE_MESSAGE, renderSecondStep } from './pages/login.ts';
 import { safeNextPath } from './provider.ts';
 import { hashRecoveryCode } from './recovery-codes.ts';
 import { verifyTotp } from './totp.ts';
@@ -31,7 +24,6 @@ import type { BrowserState } from './state-cookie.ts';
 import type { Hono } from 'hono';
 
 const TOTP_SHAPE = /^\d{6}$/;
-const FALLBACK_PASSWORD_BYTES = 32;
 
 /**
 An anonymous form must carry a valid state cookie and its synchroniser token (ID-12, ID-18).
@@ -45,63 +37,6 @@ function requireState(
   return state === undefined
     ? services.guards.deny(context, 'missing browser state')
     : (services.guards.stateChange(context, form, state.csrfToken) ?? state);
-}
-
-/**
- * A hash to verify against when the account does not exist, so an unknown
- * address costs the same scrypt work as a wrong password (ID-12, T9).
- */
-function fallbackHashSource(services: IdentityServices): () => Promise<string> {
-  const holder: { hash?: Promise<string> } = {};
-  return () => {
-    holder.hash ??= hashPassword(
-      services.random(FALLBACK_PASSWORD_BYTES).toString('base64url'),
-      services.random,
-      services.passwordParameters,
-    );
-    return holder.hash;
-  };
-}
-
-/**
-Legacy mode (ID-26): the one account predates the `operator-email` migration and has no address.
-*/
-function legacyOperator(services: IdentityServices): OperatorRecord | undefined {
-  const operator = services.stores.operators.findAny();
-  return operator?.email === undefined ? operator : undefined;
-}
-
-function loginMode(services: IdentityServices): LoginMode {
-  return legacyOperator(services) === undefined ? 'email' : 'legacy';
-}
-
-interface Claim {
-  readonly operator: OperatorRecord | undefined;
-  /**
-  The throttle subjects (ID-13): the address, the client address and, in legacy mode, the account.
-  */
-  readonly subjects: readonly string[];
-  readonly details: AuditDetails;
-}
-
-/**
-Who the password step is for: the submitted address, or in legacy mode the only account.
-*/
-function claimFrom(services: IdentityServices, context: IdentityContext, form: Form): Claim {
-  const ip = ipSubject(services.guards.clientInfo(context).ip);
-  const legacy = legacyOperator(services);
-  if (legacy !== undefined) {
-    return { operator: legacy, subjects: [ip, accountSubject(legacy)], details: {} };
-  }
-  const email = normaliseEmail(field(form, 'email'));
-  if (!email.ok) {
-    return { operator: undefined, subjects: [ip], details: {} };
-  }
-  return {
-    operator: services.stores.operators.findByEmail(email.value),
-    subjects: [ip, emailSubject(email.value)],
-    details: { email: email.value },
-  };
 }
 
 function subjectsFor(
@@ -119,24 +54,24 @@ function emailDetail(operator: OperatorRecord): AuditDetails {
 function recordFailure(
   services: IdentityServices,
   context: IdentityContext,
-  claim: Claim,
-  step: 'password' | 'second-factor',
+  subjects: readonly string[],
+  operator: OperatorRecord,
 ): void {
-  services.throttle.record(claim.subjects, false);
+  services.throttle.record(subjects, false);
   services.audit.record({
     category: 'identity',
     action: 'login.failed',
     outcome: 'failure',
     ip: services.guards.clientInfo(context).ip,
     requestId: context.get('requestId'),
-    details: { step, ...claim.details },
+    details: { step: 'second-factor', ...emailDetail(operator) },
   });
 }
 
 /**
 TOTP for six digits, otherwise a recovery code; returns which one succeeded (ID-10, ID-11).
 */
-function verifySecondFactor(
+export function verifySecondFactor(
   services: IdentityServices,
   operator: OperatorRecord,
   code: string,
@@ -144,7 +79,8 @@ function verifySecondFactor(
   const { stores, totpBox, clock } = services;
   const trimmed = code.trim();
   if (TOTP_SHAPE.test(trimmed)) {
-    const secret = totpBox.open(operator.totpSecretCiphertext ?? '');
+    const ciphertext = operator.totpSecretCiphertext ?? '';
+    const secret = totpBox.open(ciphertext);
     if (secret === undefined) {
       return undefined;
     }
@@ -157,44 +93,10 @@ function verifySecondFactor(
     if (step === undefined) {
       return undefined;
     }
-    stores.operators.updateTotpLastStep(operator.id, step);
-    return 'totp';
+    return stores.operators.consumeTotpStep(operator.id, ciphertext, step) ? 'totp' : undefined;
   }
   const wasConsumed = stores.recoveryCodes.consume(operator.id, hashRecoveryCode(trimmed), clock());
   return wasConsumed ? 'recovery' : undefined;
-}
-
-async function passwordStep(
-  context: IdentityContext,
-  services: IdentityServices,
-  fallbackHash: () => Promise<string>,
-): Promise<Response> {
-  const form = await readForm(context);
-  const state = requireState(context, services, form);
-  if (state instanceof Response) {
-    return state;
-  }
-  const next = safeNextPath(form.get('next'), services.homePath);
-  const password = field(form, 'password');
-  const claim = claimFrom(services, context, form);
-  const { operator } = claim;
-  await services.delay(services.throttle.delayFor(claim.subjects));
-  const storedHash = operator?.passwordHash ?? (await fallbackHash());
-  const isCorrect = await isCorrectPassword(password, storedHash);
-  if (operator === undefined || !isCorrect) {
-    recordFailure(services, context, claim, 'password');
-    const view = { csrfToken: state.csrfToken, next, error: LOGIN_FAILURE_MESSAGE };
-    return context.html(renderPasswordStep({ ...view, mode: loginMode(services) }), 401);
-  }
-  if (requiresRehash(operator.passwordHash, services.passwordParameters)) {
-    const upgraded = await hashPassword(password, services.random, services.passwordParameters);
-    services.stores.operators.updatePasswordHash(operator.id, upgraded, operator.passwordChangedAt);
-  }
-  setStateCookie(context, services, {
-    csrfToken: state.csrfToken,
-    passwordVerifiedOperatorId: operator.id,
-  });
-  return context.html(renderSecondStep({ csrfToken: state.csrfToken, next, error: undefined }));
 }
 
 async function secondStep(context: IdentityContext, services: IdentityServices): Promise<Response> {
@@ -203,20 +105,16 @@ async function secondStep(context: IdentityContext, services: IdentityServices):
   if (state instanceof Response) {
     return state;
   }
-  const operator =
-    state.passwordVerifiedOperatorId === undefined
-      ? undefined
-      : services.stores.operators.findById(state.passwordVerifiedOperatorId);
-  if (operator === undefined) {
-    return services.guards.deny(context, 'password step not completed');
-  }
+  const binding = context.get('binding');
+  const operator = services.stores.operators.findAny();
+  if (!binding || !operator || state.setupSecret || state.binding !== binding)
+    return services.guards.deny(context, 'shared sign-in required');
   const next = safeNextPath(form.get('next'), services.homePath);
   const subjects = subjectsFor(services, context, operator);
   await services.delay(services.throttle.delayFor(subjects));
   const method = verifySecondFactor(services, operator, field(form, 'code'));
   if (method === undefined) {
-    const claim = { operator, subjects, details: emailDetail(operator) };
-    recordFailure(services, context, claim, 'second-factor');
+    recordFailure(services, context, subjects, operator);
     const view = { csrfToken: state.csrfToken, next, error: LOGIN_FAILURE_MESSAGE };
     return context.html(renderSecondStep(view), 401);
   }
@@ -226,7 +124,7 @@ async function secondStep(context: IdentityContext, services: IdentityServices):
     services.sessions.end(previous.idHash);
   }
   const client = services.guards.clientInfo(context);
-  const started = services.sessions.start(operator.id, client);
+  const started = services.sessions.start(operator.id, client, binding);
   setSessionCookie(context, services, started.id);
   clearStateCookie(context, services);
   services.audit.record({
@@ -245,20 +143,18 @@ export function registerLoginRoutes(
   app: Hono<IdentityEnvironment>,
   services: IdentityServices,
 ): void {
-  const fallbackHash = fallbackHashSource(services);
-
   app.get('/login', (context) => {
     const next = safeNextPath(context.req.query('next'), services.homePath);
     if (context.get('session') !== undefined) {
       return context.redirect(next, 303);
     }
+    const binding = context.get('binding');
+    if (!binding) return services.shared.start('/login?next=' + encodeURIComponent(next));
     const csrfToken = generateCsrfToken(services.random);
-    setStateCookie(context, services, { csrfToken });
-    const view = { csrfToken, next, error: undefined, mode: loginMode(services) };
-    return context.html(renderPasswordStep(view));
+    setStateCookie(context, services, { csrfToken, binding });
+    return context.html(renderSecondStep({ csrfToken, next, error: undefined }));
   });
 
-  app.post('/login', (context) => passwordStep(context, services, fallbackHash));
   app.post('/login/verify', (context) => secondStep(context, services));
 
   app.post('/logout', async (context) => {
@@ -272,6 +168,7 @@ export function registerLoginRoutes(
     }
     services.sessions.end(session.idHash);
     clearSessionCookie(context, services);
+    await services.shared.logout(context.req.raw.headers);
     services.audit.record({
       category: 'identity',
       action: 'logout',

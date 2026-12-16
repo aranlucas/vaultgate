@@ -45,7 +45,7 @@ servers on your behalf.
    dynamic client registration (`POST /oauth/register`); vaultgate also accepts Client ID Metadata
    Documents and pre-registered client ids.
 3. Your browser is sent to `https://<host>/oauth/authorize`. If you are not signed in, vaultgate
-   shows its login page (e-mail address, password, then authenticator or recovery code) and
+   shows its login page (Sidequest, then authenticator or recovery code) and
    continues to the consent page afterwards.
 4. You approve on the consent page. vaultgate redirects back to Claude with a one-time
    authorization code; Claude exchanges it, with PKCE, for an access token and a refresh token.
@@ -99,7 +99,7 @@ Sign in at `https://<host>/account/agents`. **Agents** lists each client with it
 permissions, when it connected and when it was last used. **Disconnect** revokes the consent and
 every access and refresh token issued under it; Claude's next call fails with `401` and the
 connector shows as needing reconnection. Revoking is a sensitive action, so vaultgate asks you to
-confirm your password first if you have not done so in the last five minutes.
+enter a fresh code first if you have not done so in the last five minutes.
 
 Removing the connector on the Claude side deletes Claude's copy of the tokens but does not tell
 vaultgate. Do both when you mean to cut access.

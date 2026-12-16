@@ -5,7 +5,7 @@
  * maps, secret ones sealed), what its policy allows, the agents granted it
  * (ACT-9) and its recent calls. Inside the re-authentication window (ID-15)
  * the page offers Edit, the grant forms and the lifecycle buttons; outside
- * it, the way to confirm the password and come back here. Every form posts
+ * it, the way to confirm the code and come back here. Every form posts
  * to `/account/actions/...` (ID-18).
  */
 import { unlockPath } from '../../identity/pages/console.ts';

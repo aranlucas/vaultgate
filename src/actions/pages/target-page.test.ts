@@ -190,7 +190,7 @@ describe('GET /account/actions/:id', () => {
     expect(reach).toStrictEqual(['changes', 'reads', 'reads', 'changes', 'changes', 'reads']);
   });
 
-  it('ID-15 offers no change before the password is confirmed and leads to confirming it and back', async () => {
+  it('ID-15 offers no change before the code is confirmed and leads to confirming it and back', async () => {
     const harness = createPagesHarness();
     harness.clients.push({ clientId: CLIENT_ID, clientName: 'Agent One' });
     const target = await createHttpTarget(harness.actions);
@@ -203,7 +203,7 @@ describe('GET /account/actions/:id', () => {
     expect(markup).toContain('<span>Agent One</span>');
     const edit = compact(await pageText(browser, `/account/actions/${target.id}/edit`));
     expect(edit).toContain(
-      'Changing a connection needs your password, confirmed in the last five minutes.',
+      'Changing a connection needs your authenticator code, confirmed in the last five minutes.',
     );
     expect(edit).toContain('href="/account/unlock?next=%2Faccount%2Factions%2Fid-1%2Fedit"');
     expect(edit).not.toContain('action="/account/actions/id-1"');

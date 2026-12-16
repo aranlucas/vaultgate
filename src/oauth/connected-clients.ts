@@ -7,7 +7,7 @@ import type { ConnectedClient } from './repositories/consents.ts';
 export const CONSENT_REVOKE_PATH = '/oauth/consents/:id/revoke' as const;
 
 /**
-Where the Agents page sends an operator to confirm the password (ID-15) and come back.
+Where the Agents page sends an operator to confirm the code (ID-15) and come back.
 */
 const AGENTS_PATH = '/account/agents';
 
@@ -100,7 +100,7 @@ export function renderConnectedClients(
     () =>
       html`<p class="card-note">
         To disconnect an agent, first
-        <a href="${unlockPath(AGENTS_PATH)}">confirm your password</a>.
+        <a href="${unlockPath(AGENTS_PATH)}">confirm your authenticator code</a>.
       </p>`,
   )}
   ${when(

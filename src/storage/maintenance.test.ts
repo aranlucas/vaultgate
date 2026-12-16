@@ -36,8 +36,8 @@ const ACTION_CALL =
   "VALUES (?, ?, 'api', 'http_request', 'client', 'p', '{}', 0, 0, 0, 0, 'ok', 'not_required')";
 
 const OPERATOR =
-  'INSERT INTO operators (id, email, password_hash, totp_secret_ciphertext, totp_last_step, ' +
-  "created_at, password_changed_at, display_name) VALUES (?, ?, ?, ?, ?, ?, ?, '')";
+  'INSERT INTO operators (id, email, totp_secret_ciphertext, totp_last_step, ' +
+  "created_at, display_name) VALUES (?, ?, ?, ?, ?, '')";
 
 type Seed = readonly [sql: string, ...values: (string | number | null)[]];
 
@@ -45,7 +45,7 @@ type Seed = readonly [sql: string, ...values: (string | number | null)[]];
 One row per case: `-keep` rows survive, `-drop` rows are what STORE-6 deletes.
 */
 const SEEDS: readonly Seed[] = [
-  [OPERATOR, 'op', 'op@example.com', 'hash', null, null, T, T],
+  [OPERATOR, 'op', 'op@example.com', null, null, T],
   [
     'INSERT INTO oauth_clients VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     'cl',

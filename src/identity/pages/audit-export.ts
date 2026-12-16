@@ -39,7 +39,7 @@ function exportForm(csrfToken: string): Html {
 /**
  * The Activity page's audit export (OPS-5): the audit events or, as a second
  * stream over the same window, the actions layer's call trail (ACT-62). Like
- * the other sensitive actions it needs a fresh password confirmation (ID-15);
+ * the other sensitive actions it needs a fresh code confirmation (ID-15);
  * until then the section says so instead of offering the form.
  */
 export function auditExportSection(view: AuditExportView): Html {
@@ -52,8 +52,8 @@ export function auditExportSection(view: AuditExportView): Html {
       !view.isReauthenticated,
       () =>
         html`<p>
-          <a href="${unlockPath('/account/activity')}">Confirm your password</a> to export the audit
-          log.
+          <a href="${unlockPath('/account/activity')}">Confirm your authenticator code</a> to export
+          the audit log.
         </p>`,
     )}
     ${when(view.isReauthenticated, () => exportForm(view.csrfToken))}

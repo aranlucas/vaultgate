@@ -17,12 +17,10 @@ export function openTestRepos(): OAuthRepos {
   unwrapOk(migrate(database, MIGRATIONS, new Date(0)));
   run(
     database,
-    `INSERT INTO operators (id, display_name, password_hash, created_at, password_changed_at)
-      VALUES (?, ?, ?, ?, ?)`,
+    `INSERT INTO operators (id, display_name, created_at)
+      VALUES (?, ?, ?)`,
     TEST_OPERATOR_ID,
     'Operator',
-    'hash',
-    0,
     0,
   );
   return createOAuthRepos(database);

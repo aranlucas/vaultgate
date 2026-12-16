@@ -26,7 +26,7 @@ import type { DatabaseSync } from 'node:sqlite';
 
 const START = Date.parse('2026-09-22T12:00:00Z');
 const PUBLIC_URL = 'https://vault.example.com';
-const FAST_SCRYPT = { cost: 2 ** 4, blockSize: 8, parallelism: 1 };
+
 const SECRET_KEY = Buffer.alloc(32, 9);
 
 export const CLIENT_IP = '203.0.113.7';
@@ -47,6 +47,7 @@ function settableClock(): HarnessClock {
 }
 
 export interface HarnessOptions {
+  readonly binding?: () => string | undefined;
   readonly publicUrl?: string;
   readonly trustProxy?: boolean;
   readonly trustedProxyHops?: number;
@@ -103,7 +104,7 @@ export interface Harness {
   readonly advance: (ms: number) => void;
   readonly browser: () => Browser;
   /**
-  The `/setup?token=…` URL from the start-up log.
+  The test deployment’s setup token.
   */
   readonly setupToken: () => string;
 }
@@ -126,6 +127,7 @@ export function harnessGuards(
 }
 
 export function createHarness(options: HarnessOptions = {}): Harness {
+  const setupToken = options.bootstrapToken ?? crypto.randomUUID();
   const publicUrl = options.publicUrl ?? PUBLIC_URL;
   const database = options.database ?? openTestDatabase();
   const { logger, lines } = captureLogger();
@@ -143,7 +145,7 @@ export function createHarness(options: HarnessOptions = {}): Harness {
         secretKey: SECRET_KEY,
         masterPassword: 'unused',
         clientSecret: 'unused',
-        bootstrapToken: options.bootstrapToken,
+        bootstrapToken: setupToken,
       },
     },
     database,
@@ -160,7 +162,12 @@ export function createHarness(options: HarnessOptions = {}): Harness {
       return Promise.resolve();
     },
     guards,
-    passwordParameters: FAST_SCRYPT,
+    shared: {
+      binding: () => Promise.resolve(options.binding ? options.binding() : 'test'),
+      start: () => Promise.resolve(Response.redirect('https://example.com')),
+      callback: () => Promise.resolve(new Response(null, { status: 403 })),
+      logout: () => Promise.resolve(),
+    },
     connectedClients: options.connectedClients,
     sections: options.sections,
     navigation: options.navigation,
@@ -184,10 +191,7 @@ export function createHarness(options: HarnessOptions = {}): Harness {
     now: clock.now,
     advance: clock.advance,
     browser: () => createBrowser(app, publicUrl),
-    setupToken: () => {
-      const line = lines().find((entry) => String(entry['msg']).includes('/setup?token='));
-      return String(line?.['msg']).split('token=', 2)[1]?.split(' ', 1)[0] ?? '';
-    },
+    setupToken: () => setupToken,
   };
 }
 
@@ -220,7 +224,13 @@ export function totpFor(key: string, nowMs: number): string {
   return totp(base32Decode(key) ?? Buffer.alloc(0), nowMs);
 }
 
-export const PASSWORD = 'a perfectly serviceable passphrase';
+const codes = new WeakMap<Browser, string[]>();
+export function copyConfirmations(from: Browser, to: Browser): void {
+  codes.set(to, codes.get(from) ?? []);
+}
+export function confirmation(browser: Browser): string {
+  return codes.get(browser)?.pop() ?? '';
+}
 export const EMAIL = 'ada@example.com';
 
 export interface OperatorSetup {
@@ -239,17 +249,18 @@ Runs the whole first-run flow; the returned browser is signed in.
 export async function setUpOperator(harness: Harness): Promise<OperatorSetup> {
   harness.identity.bootstrap.ensureToken();
   const browser = harness.browser();
-  const form = await browser.get(`/setup?token=${harness.setupToken()}`);
+  const form = await browser.get('/setup');
   const markup = await form.text();
   const key = enrolmentKeyOf(markup);
   const done = await browser.submit('/setup', {
     token: harness.setupToken(),
     csrf: csrfOf(markup),
     email: EMAIL,
-    password: PASSWORD,
+
     code: totpFor(key, harness.now()),
   });
   const page = await done.text();
+  codes.set(browser, recoveryCodesOf(page));
   return { browser, key, recoveryCodes: recoveryCodesOf(page), page };
 }
 
@@ -261,16 +272,13 @@ export function makeLegacy(harness: Harness): void {
 }
 
 /**
-Signs a fresh browser in: e-mail address (unless legacy) and password, then a second-factor code.
+Signs a fresh browser in: shared session and a second-factor code.
 */
 export async function signIn(harness: Harness, code: string, next?: string): Promise<Browser> {
   const browser = harness.browser();
   const page = await browser.get(next === undefined ? '/login' : `/login?next=${next}`);
   const csrf = csrfOf(await page.text());
   const nextField = next === undefined ? {} : { next };
-  const isLegacy = harness.stores.operators.findAny()?.email === undefined;
-  const emailField = isLegacy ? {} : { email: EMAIL };
-  await browser.submit('/login', { csrf, ...emailField, password: PASSWORD, ...nextField });
   await browser.submit('/login/verify', { csrf, code, ...nextField });
   return browser;
 }

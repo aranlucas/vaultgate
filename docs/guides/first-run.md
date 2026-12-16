@@ -1,6 +1,6 @@
 # First run
 
-What happens between a fresh install and a working deployment: finding the one-time setup link,
+What happens between a fresh install and a working deployment: configuring Sidequest,
 creating the operator account, enrolling an authenticator, keeping the recovery codes, and
 reading `/readyz`. The rules behind each step are in spec [04 Identity](../spec/04-identity.md)
 and [05 Vault backend](../spec/05-vault-backend.md).
@@ -12,7 +12,7 @@ Every start follows the same order (spec §2.3.3):
 1. Validate the configuration. Invalid configuration exits with status 1 and lists every
    problem, not just the first.
 2. Open the SQLite database in `VAULTGATE_DATA_DIR` and apply pending migrations.
-3. If no operator account exists, mint a bootstrap token and log the setup URL once.
+3. If no operator account exists, hash the configured bootstrap token.
 4. Start the Bitwarden backend in the background, if it has credentials: the connection saved on
    the Vault page wins, otherwise the three `VAULTGATE_BW_*` seed variables when all are set.
    With credentials it checks `bw --version`, logs in with the API key if the CLI is not yet
@@ -25,50 +25,16 @@ Every start follows the same order (spec §2.3.3):
 The log line `configuration loaded` shows every setting the process saw, with each secret
 replaced by `[set]` or `[unset]`. It is the first thing to read when something is wrong.
 
-## 1. Find the bootstrap URL
+## 1. Register the Sidequest client
 
-With no operator account, start-up logs exactly one line of the form:
-
-```text
-Open https://vault.example.com/setup?token=… to create the operator account
-```
-
-The link is valid for 30 minutes and for one use. It is never logged again; if it expires,
-restart the service and a new one is minted. `VAULTGATE_BOOTSTRAP_TOKEN` (at least 16
-characters, `_FILE` accepted) presets the token for automated installs and is ignored once an
-operator exists.
-
-Where to look depends on the install:
-
-```bash
-# Docker Compose
-docker compose logs vaultgate | grep 'setup?token='
-
-# Debian or Ubuntu (install.sh)
-sudo journalctl -u vaultgate | grep 'setup?token='
-
-# Azure Container Apps
-az containerapp logs show --name vaultgate --resource-group rg-vaultgate --tail 200 \
-  | grep 'setup?token='
-```
-
-Log lines are JSON; the URL is inside the `msg` field. `/setup` without a valid token shows a
-generic page that does not say whether the token was wrong or expired, and once an operator
-exists `/setup` answers `404` for good.
+Follow [Sidequest operator sign-in](../../README.md#sidequest-operator-sign-in) before starting.
+For an upgrade, verify the existing operator's subject and back up SQLite first. Skip to section 5.
 
 ## 2. Create the operator account
 
-Open the link over HTTPS through your reverse proxy or ingress, not on the private port. The
-form asks for:
-
-| Field                        | Rule                                                                                                                 |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| E-mail address               | The address you sign in with. It is trimmed and lower-cased; nothing is sent to it. Change it later from `/account`. |
-| Password                     | 12 to 256 characters, no composition rules. Passwords on a bundled list of the 10 000 most common ones are rejected. |
-| Code from your authenticator | A six-digit TOTP code from the authenticator you enrol in the next step.                                             |
-
-There is one operator per deployment. The account is stored with an scrypt hash; the password
-is never written anywhere in clear.
+Open `/setup` within 30 minutes of startup. Sign in with the configured Sidequest account.
+Enter the deployment's initial setup token and a contact address. The address has no role in
+authorization. After setup, remove the bootstrap variable. Setup then returns 404.
 
 ## 3. Enrol an authenticator
 
@@ -100,15 +66,9 @@ Opening the bare address (`https://vault.example.com/`) takes you to the login p
 are already signed in, into the console: the **Connections** page when the actions layer is on,
 otherwise **Agents**. A sign-in with no page to return to lands there too.
 
-`/login` asks for the e-mail address and password, then for a six-digit authenticator code or a
-recovery code. Failure messages are identical for an unknown e-mail address, a wrong password and
-a wrong code. After five failures in fifteen minutes from one address or against the e-mail
-address, further attempts are delayed exponentially (1 s, 2 s, 4 s, up to 60 s); there is no
-permanent lockout.
-
-An account created by a release before 0.1.0-rc.4 has no e-mail address yet. Its login page asks
-for the password only; once signed in, the console asks you to confirm your password and set an
-address before anything else, and from then on login asks for e-mail address and password.
+`/login` redirects to Sidequest and requires a six-digit local authenticator code or a recovery
+code. After five failures in fifteen minutes, further attempts are delayed exponentially.
+Older accounts may be asked for a local contact address after sign-in.
 
 Sessions last 12 hours (`VAULTGATE_SESSION_TTL`, 15 minutes to 7 days) and expire after an hour
 of inactivity. Every page of the console has the same sidebar:
@@ -124,20 +84,20 @@ of inactivity. Every page of the console has the same sidebar:
   on every page.
 - **Account & security**, under your address at the foot of the sidebar: your browser sessions
   with start time, last activity, address and browser, and the **sensitive actions**: change
-  e-mail address, change password (signs out every other session), set up a new authenticator,
+  e-mail address, set up a new authenticator,
   generate new recovery codes.
 
-Every change asks you to confirm your password first; the confirmation lasts five minutes, and
+Every change asks you to enter a fresh code first; the confirmation lasts five minutes, and
 the top bar shows how long it has left. A page whose forms need it offers **Unlock editing**,
-which asks for the password and brings you back to the same page.
+which asks for a fresh code and brings you back to the same page.
 
 ## 6. Connect the vault
 
 The recovery-codes page ends with a **Connect the vault** link when nothing is connected yet;
 it is the console's **Vault** page (`/account/vault`). It always shows the state: whether
 credentials are configured and where they came from, the server, the masked account e-mail once
-`bw serve` is up, whether the vault is ready, and the last sync. To change anything, confirm your
-password first (the same five-minute confirmation as the other sensitive actions), then fill in:
+`bw serve` is up, whether the vault is ready, and the last sync. To change anything, enter a fresh
+code first (the same five-minute confirmation as the other sensitive actions), then fill in:
 
 | Field                 | What to enter                                                                                                                     |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -234,7 +194,7 @@ one there and leaving the client secret blank.
 After the vault is ready it is synced every `VAULTGATE_BW_SYNC_INTERVAL` (default 15 minutes,
 1 minute to 24 hours). A failed sync is logged as a warning and does not affect readiness. To pick
 up a change made in Bitwarden without waiting, press **Sync now** on the Vault page while the vault
-is ready; it needs no password confirmation, joins a sync already running rather than starting a
+is ready; it needs no code confirmation, joins a sync already running rather than starting a
 second, and does not move the schedule. A
 `bw serve` that dies shortly after becoming ready, for instance on every scheduled sync, counts
 towards the same backoff and escalation as a failed start; only five minutes of readiness clear

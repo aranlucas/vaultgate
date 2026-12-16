@@ -90,8 +90,8 @@ function picker(view: GrantsCardView): Html {
 function grantFooter(view: GrantsCardView): Html {
   if (!view.isReauthenticated) {
     return html`<p class="card-note">
-      <a href="${unlockPath(targetPath(view.targetId))}">Confirm your password</a> to grant or
-      remove an agent.
+      <a href="${unlockPath(targetPath(view.targetId))}">Confirm your authenticator code</a> to
+      grant or remove an agent.
     </p>`;
   }
   return view.candidates.length > 0

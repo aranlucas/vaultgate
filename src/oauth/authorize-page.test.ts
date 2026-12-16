@@ -68,7 +68,10 @@ describe('GET /oauth/authorize/:id', () => {
     const cookie = `${browser.headers['cookie'] ?? ''}; ${firstCookie(started)}`;
     const response = await harness.exchange(path, { headers: { cookie } });
     expect(response.status).toBe(200);
-    const stranger = await authorize(harness, path, harness.signIn());
+    const other = harness.signIn('other');
+    const stranger = await harness.exchange(path, {
+      headers: { cookie: `${other.headers['cookie'] ?? ''}; ${firstCookie(started)}` },
+    });
     expect(stranger.status).toBe(403);
     expect(stranger.text).toContain('belongs to another browser');
   });

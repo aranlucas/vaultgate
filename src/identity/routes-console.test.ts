@@ -7,7 +7,7 @@ import {
   csrfOf,
   EMAIL,
   pageText,
-  PASSWORD,
+  confirmation,
   setUpOperator,
 } from '../test-support/identity-app.ts';
 
@@ -99,7 +99,7 @@ describe('the console pages identity serves', () => {
     expect(locked).toContain(
       '<a class="lock-chip" href="/account/unlock?next=%2Faccount%2Fvault">',
     );
-    await browser.submit('/account/reauthenticate', { csrf, password: PASSWORD });
+    await browser.submit('/account/reauthenticate', { csrf, code: confirmation(browser) });
     expect(compact(await pageText(browser, '/account/vault'))).toContain(
       'Editing unlocked · 5 min left',
     );
@@ -113,14 +113,14 @@ describe('the console pages identity serves', () => {
 });
 
 describe('Unlock editing', () => {
-  it('ID-15 confirms the password and returns to the page it was pressed on', async () => {
+  it('ID-15 confirms the code and returns to the page it was pressed on', async () => {
     const harness = createHarness();
     const { browser, csrf } = await signedInConsole(harness);
     const page = await pageText(browser, '/account/unlock?next=/account/vault');
     expect(page).toContain('<input type="hidden" name="next" value="/account/vault" />');
     const unlocked = await browser.submit('/account/reauthenticate', {
       csrf,
-      password: PASSWORD,
+      code: confirmation(browser),
       next: '/account/vault',
     });
     expect(unlocked.status).toBe(303);
@@ -128,24 +128,24 @@ describe('Unlock editing', () => {
     expect(await pageText(browser, '/account/vault')).toContain('action="/account/vault"');
   });
 
-  it('ID-15 ID-18 shows the unlock page again for a wrong password and never leaves the origin', async () => {
+  it('ID-15 ID-18 shows the unlock page again for a wrong code and never leaves the origin', async () => {
     const harness = createHarness();
     const { browser, csrf } = await signedInConsole(harness);
     const wrong = await browser.submit('/account/reauthenticate', {
       csrf,
-      password: 'not the password',
+      code: 'invalid',
       next: '/account/agents',
     });
     const markup = await wrong.text();
     expect(wrong.status).toBe(401);
     expect(markup).toContain('<h1>Unlock editing</h1>');
-    expect(markup).toContain('That password was not recognised.');
+    expect(markup).toContain('That code was not recognised.');
     expect(markup).toContain('<input type="hidden" name="next" value="/account/agents" />');
     const elsewhere = await pageText(browser, '/account/unlock?next=//evil.example/x');
     expect(elsewhere).toContain('<input type="hidden" name="next" value="/account" />');
     const away = await browser.submit('/account/reauthenticate', {
       csrf,
-      password: PASSWORD,
+      code: confirmation(browser),
       next: 'https://evil.example/x',
     });
     expect(away.headers.get('location')).toBe('/account?notice=reauthenticated');

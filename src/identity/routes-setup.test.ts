@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   createHarness,
@@ -6,7 +6,6 @@ import {
   EMAIL,
   enrolmentKeyOf,
   pageText,
-  PASSWORD,
   recoveryCodesOf,
   setUpOperator,
   totpFor,
@@ -16,15 +15,15 @@ import { hashBootstrapToken } from './bootstrap.ts';
 import { CONTENT_SECURITY_POLICY } from './browser.ts';
 
 describe('bootstrap', () => {
-  it('ID-1 mints a 32-byte token, stores its hash with a 30 minute expiry and logs the URL once', () => {
+  it('ID-1 stores only a hash and logs the safe setup path once', () => {
     const harness = createHarness();
     harness.identity.bootstrap.ensureToken();
     harness.identity.bootstrap.ensureToken();
     const token = harness.setupToken();
     const messages = harness.logged().map((line) => line['msg']);
-    expect(Buffer.from(token, 'base64url')).toHaveLength(32);
+
     expect(messages).toStrictEqual([
-      `Open https://vault.example.com/setup?token=${token} to create the operator account`,
+      `Open https://vault.example.com/setup to create the operator account`,
     ]);
     const hash = hashBootstrapToken(token);
     expect(harness.stores.bootstrapTokens.isUsable(hash, harness.now() + 30 * 60_000 - 1)).toBe(
@@ -33,6 +32,24 @@ describe('bootstrap', () => {
     expect(harness.stores.bootstrapTokens.isUsable(hash, harness.now() + 30 * 60_000)).toBe(false);
   });
 
+  it('ID-2 requires a setup token on a new installation', () => {
+    const harness = createHarness({ bootstrapToken: '' });
+    expect(() => {
+      harness.identity.bootstrap.ensureToken();
+    }).toThrow(/VAULTGATE_BOOTSTRAP_TOKEN/);
+  });
+  it('ID-18 rejects enrolment after a shared session change', async () => {
+    let binding = 'one';
+    const harness = createHarness({ binding: () => binding });
+    harness.identity.bootstrap.ensureToken();
+    const browser = harness.browser();
+    const page = await pageText(browser, '/setup');
+    binding = 'two';
+    const switched = await browser.submit('/setup', { csrf: csrfOf(page) });
+    const callback = await browser.get('/api/auth/callback/sidequest');
+    expect(switched.status).toBe(403);
+    expect(callback.status).toBe(403);
+  });
   it('ID-2 uses the preset token when configured', () => {
     const preset = 'preset-'.repeat(3);
     const harness = createHarness({ bootstrapToken: preset });
@@ -52,25 +69,20 @@ describe('bootstrap', () => {
 });
 
 describe('GET /setup', () => {
-  it('ID-3 renders the same generic page without a token and with a bad one', async () => {
-    const harness = createHarness();
+  it('ID-3 requires shared sign-in before enrolment', async () => {
+    const harness = createHarness({
+      binding: vi.fn<() => string | undefined>(),
+    });
     harness.identity.bootstrap.ensureToken();
-    const browser = harness.browser();
-    const missing = await browser.get('/setup');
-    const wrong = await browser.get('/setup?token=nope');
-    const missingText = await missing.text();
-    expect(missing.status).toBe(200);
-    expect(wrong.status).toBe(200);
-    expect(missingText).toBe(await wrong.text());
-    expect(missingText).toContain('Open the setup link printed in the server log');
-    expect(browser.cookies.size).toBe(0);
+    const result = await harness.browser().get('/setup');
+    expect(result.status).toBe(302);
+    expect(await result.text()).not.toContain('otpauth');
   });
-
   it('ID-9 ID-19 ID-20 shows the enrolment key and URI as text under a strict CSP', async () => {
     const harness = createHarness();
     harness.identity.bootstrap.ensureToken();
     const browser = harness.browser();
-    const response = await browser.get(`/setup?token=${harness.setupToken()}`);
+    const response = await browser.get('/setup');
     const markup = await response.text();
     const key = enrolmentKeyOf(markup);
     expect(response.status).toBe(200);
@@ -91,14 +103,14 @@ describe('POST /setup', () => {
     const harness = createHarness();
     harness.identity.bootstrap.ensureToken();
     const browser = harness.browser();
-    const form = await browser.get(`/setup?token=${harness.setupToken()}`);
+    const form = await browser.get('/setup');
     const markup = await form.text();
     const key = enrolmentKeyOf(markup);
     const done = await browser.submit('/setup', {
       token: harness.setupToken(),
       csrf: csrfOf(markup),
       email: ` ${EMAIL.toUpperCase()} `,
-      password: PASSWORD,
+
       code: totpFor(key, harness.now()),
     });
     const codes = recoveryCodesOf(await done.text());
@@ -120,33 +132,30 @@ describe('POST /setup', () => {
     expect(account.status).toBe(200);
   });
 
-  it('ID-3 ID-5 re-renders with the reason for a bad e-mail, password or code', async () => {
+  it('ID-3 re-renders with the reason for a bad e-mail or code', async () => {
     const harness = createHarness();
     harness.identity.bootstrap.ensureToken();
     const browser = harness.browser();
-    const markup = await pageText(browser, `/setup?token=${harness.setupToken()}`);
+    const markup = await pageText(browser, '/setup');
     const key = enrolmentKeyOf(markup);
     const base = { token: harness.setupToken(), csrf: csrfOf(markup), email: EMAIL };
     const good = totpFor(key, harness.now());
-    const commonPassword = ['123', 'qwe', 'asd', 'zxc'].join('');
+
     const attempts = [
-      { ...base, email: ' '.repeat(3), password: PASSWORD, code: good },
-      { ...base, email: 'ada.example.com', password: PASSWORD, code: good },
-      { ...base, password: 'short', code: good },
-      { ...base, password: commonPassword, code: good },
-      { ...base, password: PASSWORD, code: '000000' },
+      { ...base, email: ' '.repeat(3), code: good },
+      { ...base, email: 'ada.example.com', code: good },
+      { ...base, code: '000000' },
     ];
     const responses = [];
     for (const fields of attempts) {
       const response = await browser.submit('/setup', fields);
       responses.push({ status: response.status, text: await response.text() });
     }
-    expect(responses.map((r) => r.status)).toStrictEqual([400, 400, 400, 400, 400]);
+    expect(responses.map((r) => r.status)).toStrictEqual([400, 400, 400]);
     expect(responses.map((r) => /role="alert">([^<]+)</.exec(r.text)?.[1])).toStrictEqual([
       'enter a valid e-mail address',
       'enter a valid e-mail address',
-      'use at least 12 characters',
-      'that password is on the list of most common passwords',
+
       'the authenticator code was not accepted',
     ]);
     expect(responses.every((r) => r.text.includes(key))).toBe(true);
@@ -160,12 +169,12 @@ describe('POST /setup', () => {
     const harness = createHarness();
     harness.identity.bootstrap.ensureToken();
     const browser = harness.browser();
-    const markup = await pageText(browser, `/setup?token=${harness.setupToken()}`);
+    const markup = await pageText(browser, '/setup');
     const fields = {
       token: harness.setupToken(),
       csrf: csrfOf(markup),
       email: EMAIL,
-      password: PASSWORD,
+
       code: '000000',
     };
     const foreign = await browser.submit('/setup', fields, { origin: 'https://evil.example' });
@@ -201,24 +210,16 @@ describe('POST /setup', () => {
     const harness = createHarness();
     harness.identity.bootstrap.ensureToken();
     const browser = harness.browser();
-    const markup = await pageText(browser, `/setup?token=${harness.setupToken()}`);
+    const markup = await pageText(browser, '/setup');
     const csrf = csrfOf(markup);
     const noToken = await browser.submit('/setup', { csrf });
     const noName = await browser.submit('/setup', { csrf, token: harness.setupToken() });
-    const noPassword = await browser.submit('/setup', {
-      csrf,
-      token: harness.setupToken(),
-      email: EMAIL,
-    });
     const noCode = await browser.submit('/setup', {
       csrf,
       token: harness.setupToken(),
       email: EMAIL,
-      password: PASSWORD,
     });
-    expect([noToken.status, noName.status, noPassword.status, noCode.status]).toStrictEqual([
-      400, 400, 400, 400,
-    ]);
+    expect([noToken.status, noName.status, noCode.status]).toStrictEqual([400, 400, 400]);
     expect(await noToken.text()).toContain('enter a valid e-mail address');
     expect(await noCode.text()).toContain('the authenticator code was not accepted');
   });
@@ -227,17 +228,17 @@ describe('POST /setup', () => {
     const harness = createHarness();
     harness.identity.bootstrap.ensureToken();
     const browser = harness.browser();
-    const markup = await pageText(browser, `/setup?token=${harness.setupToken()}`);
+    const markup = await pageText(browser, '/setup');
     const key = enrolmentKeyOf(markup);
     const response = await browser.submit('/setup', {
       token: 'wrong',
       csrf: csrfOf(markup),
       email: EMAIL,
-      password: PASSWORD,
+
       code: totpFor(key, harness.now()),
     });
     expect(response.status).toBe(400);
-    expect(await response.text()).toContain('Open the setup link printed in the server log');
+    expect(await response.text()).toContain('Check the setup token');
     expect(harness.stores.operators.count()).toBe(0);
   });
 
@@ -245,7 +246,7 @@ describe('POST /setup', () => {
     const harness = createHarness();
     await setUpOperator(harness);
     const browser = harness.browser();
-    const get = await browser.get(`/setup?token=${harness.setupToken()}`);
+    const get = await browser.get('/setup');
     const post = await browser.submit('/setup', {});
     expect(get.status).toBe(404);
     expect(post.status).toBe(404);

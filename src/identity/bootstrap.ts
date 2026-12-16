@@ -1,13 +1,12 @@
 import { createHash } from 'node:crypto';
 
-import { type Clock, MS_PER_MINUTE, type RandomSource } from './primitives.ts';
+import { type Clock, MS_PER_MINUTE } from './primitives.ts';
 
 import type { Logger } from '../logger.ts';
 import type { BootstrapTokensStore } from './repositories/bootstrap-tokens.ts';
 import type { OperatorsStore } from './repositories/operators.ts';
 
 const BOOTSTRAP_TOKEN_TTL_MS = 30 * MS_PER_MINUTE;
-const TOKEN_BYTES = 32;
 
 export interface BootstrapDependencies {
   readonly operators: OperatorsStore;
@@ -15,13 +14,13 @@ export interface BootstrapDependencies {
   readonly publicUrl: string;
   readonly presetToken: string | undefined;
   readonly logger: Logger;
-  readonly random: RandomSource;
+
   readonly clock: Clock;
 }
 
 export interface Bootstrap {
   /**
-  Mints (or presets) the token when no operator exists and logs the setup URL once (ID-1, ID-2).
+  Requires an out-of-band setup token for initial enrolment (ID-1, ID-2).
   */
   ensureToken(): void;
   isTokenUsable(token: string | undefined): boolean;
@@ -34,8 +33,7 @@ export function hashBootstrapToken(token: string): string {
 }
 
 export function createBootstrap(dependencies: BootstrapDependencies): Bootstrap {
-  const { operators, bootstrapTokens, publicUrl, presetToken, logger, random, clock } =
-    dependencies;
+  const { operators, bootstrapTokens, publicUrl, presetToken, logger, clock } = dependencies;
   const minted = { done: false };
   return {
     ensureToken: () => {
@@ -43,9 +41,10 @@ export function createBootstrap(dependencies: BootstrapDependencies): Bootstrap 
         return;
       }
       minted.done = true;
-      const token = presetToken ?? random(TOKEN_BYTES).toString('base64url');
+      if (!presetToken) throw new Error('Set VAULTGATE_BOOTSTRAP_TOKEN for initial enrolment');
+      const token = presetToken;
       bootstrapTokens.insert(hashBootstrapToken(token), clock() + BOOTSTRAP_TOKEN_TTL_MS);
-      logger.info(`Open ${publicUrl}/setup?token=${token} to create the operator account`);
+      logger.info(`Open ${publicUrl}/setup to create the operator account`);
     },
     isTokenUsable: (token) =>
       token !== undefined && bootstrapTokens.isUsable(hashBootstrapToken(token), clock()),

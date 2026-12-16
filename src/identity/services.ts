@@ -3,11 +3,11 @@ import type { Guards } from './guards.ts';
 import type { LoginThrottle } from './login-throttle.ts';
 import type { NavBadge, NavItem, PrimaryAction } from './pages/console.ts';
 import type { Html } from './pages/template.ts';
-import type { ScryptParameters } from './password.ts';
 import type { Clock, Delay, RandomSource } from './primitives.ts';
 import type { IdentityStores } from './repositories/index.ts';
 import type { SessionManager, SessionState } from './session-manager.ts';
 import type { CookiePolicy } from './sessions.ts';
+import type { SharedAuth } from './shared-auth.ts';
 import type { StateCodec } from './state-cookie.ts';
 import type { AuditSink } from '../audit/event.ts';
 import type { SecretBox } from '../crypto/secret-box.ts';
@@ -68,7 +68,7 @@ export interface IdentityServices {
   readonly random: RandomSource;
   readonly clock: Clock;
   readonly delay: Delay;
-  readonly passwordParameters: ScryptParameters;
+  readonly shared: SharedAuth;
   readonly absoluteSessionTtlMs: number;
   readonly connectedClients: ConnectedClientsRenderer;
   /**

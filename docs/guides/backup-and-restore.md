@@ -95,7 +95,7 @@ decrypted:
 
 1. Sign in with your e-mail address, password and a **recovery code** (they are hashes, not
    ciphertext, so they still work).
-2. On **Account & security** confirm your password, then **Set up a new authenticator**.
+2. On **Account & security** enter a fresh code, then **Set up a new authenticator**.
 3. **Generate new recovery codes** while you are there.
 
 Rotating the key deliberately follows the same steps; nothing else needs to change.

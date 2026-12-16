@@ -215,7 +215,7 @@
     },
     "bootstrapInstructions": {
       "type": "string",
-      "value": "[format('First run: az containerapp logs show --name {0} --resource-group {1} --tail 200 | grep setup?token= ; open that /setup?token=… URL on {2} within 15 minutes to create the operator account.', parameters('name'), resourceGroup().name, reference(variables('appDeployment')).outputs.publicOrigin.value)]"
+      "value": "[format('Configure Sidequest and the bootstrap token, then open {0}/setup within 30 minutes.', reference(variables('appDeployment')).outputs.publicOrigin.value)]"
     }
   }
 }

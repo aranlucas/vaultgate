@@ -18,7 +18,8 @@ import {
   csrfOf,
   type Harness as IdentityHarness,
   pageText,
-  PASSWORD,
+  confirmation,
+  copyConfirmations,
   setUpOperator,
 } from './identity-app.ts';
 import { createTestApp, TEST_PUBLIC_URL, type TestApp } from './test-app.ts';
@@ -176,12 +177,13 @@ export async function signedInOperator(
 ): Promise<Operator> {
   const setup = await setUpOperator(harness.identity);
   const browser = harness.browser();
+  copyConfirmations(setup.browser, browser);
   for (const [name, value] of setup.browser.cookies) {
     browser.cookies.set(name, value);
   }
   const csrf = csrfOf(await pageText(browser, '/account'));
   if (isConfirmed) {
-    await browser.submit('/account/reauthenticate', { csrf, password: PASSWORD });
+    await browser.submit('/account/reauthenticate', { csrf, code: confirmation(browser) });
   }
   return { browser, csrf };
 }

@@ -22,7 +22,8 @@ export function createBootstrapTokensStore(database: DatabaseSync): BootstrapTok
   const oneSchema = z.object({ one: z.number().int() });
   return {
     insert: (tokenHash, expiresAt) => {
-      const sql = 'INSERT INTO bootstrap_tokens (token_hash, expires_at) VALUES (?, ?)';
+      const sql =
+        'INSERT INTO bootstrap_tokens (token_hash, expires_at) VALUES (?, ?) ON CONFLICT(token_hash) DO UPDATE SET expires_at=excluded.expires_at WHERE consumed_at IS NULL';
       run(database, sql, tokenHash, expiresAt);
     },
     isUsable: (tokenHash, now) => {

@@ -28,7 +28,7 @@ The "Change e-mail address" section of the sensitive actions (ID-15); shown once
 */
 export function changeEmailSection(email: string, csrfToken: string): Html {
   return html`<section class="card">
-    ${cardHead('E-mail address', html`You sign in with this address; it is <strong>${email}</strong> now.`)}
+    ${cardHead('E-mail address', html`Local contact address; it is <strong>${email}</strong> now.`)}
     ${emailForm(csrfToken, 'Change e-mail address')}
   </section>`;
 }
@@ -36,15 +36,15 @@ export function changeEmailSection(email: string, csrfToken: string): Html {
 /**
  * Legacy mode (ID-26): an account created before the `operator-email`
  * migration has no e-mail address, so the account page is replaced by this
- * one until an address is set. Setting it is a sensitive action and needs the password confirmed
+ * one until an address is set. Setting it is a sensitive action and needs the code confirmed
  * first (ID-15); signing out is the only other thing offered.
  */
 export function renderSetEmail(view: EmailView): string {
   const confirm = html`<form method="post" action="/account/reauthenticate">
     ${hidden('csrf', view.csrfToken)}
     <label
-      >Password
-      <input name="password" type="password" required autocomplete="current-password" />
+      >Authenticator code or recovery code
+      <input name="code" required autocomplete="one-time-code" />
     </label>
     <button type="submit">Confirm</button>
   </form>`;
@@ -58,12 +58,12 @@ export function renderSetEmail(view: EmailView): string {
       ${errorBanner(view.error)} ${noticeBanner(view.notice)}
       <p>
         This account was created before operator accounts were identified by e-mail address. Set
-        yours to continue; from then on you sign in with it instead of a name.
+        yours to continue; Sidequest still controls sign-in.
       </p>
       ${when(
         !view.isReauthenticated,
         () =>
-          html`<p>Confirm your password first.</p>
+          html`<p>Confirm your authenticator code first.</p>
             ${confirm}`,
       )}
       ${when(view.isReauthenticated, () => emailForm(view.csrfToken, 'Set e-mail address'))}

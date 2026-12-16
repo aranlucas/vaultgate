@@ -101,7 +101,7 @@ ACT-9: who may use what, across every computer and every connected agent.
 export function grantMatrix(view: MatrixView): Html {
   const note = view.isReauthenticated
     ? 'Press a square to grant or remove. Removing a grant also closes that agent’s sessions on the connection.'
-    : 'Confirm your password to change a grant here.';
+    : 'Confirm your authenticator code to change a grant here.';
   const table =
     view.computers.length === 0 || view.clients.length === 0
       ? html`<p class="empty">

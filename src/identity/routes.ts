@@ -41,6 +41,7 @@ export function createIdentityRoutes(services: IdentityServices): Hono<IdentityE
     }),
   );
 
+  app.get('/api/auth/callback/sidequest', (context) => services.shared.callback(context.req.raw));
   registerSetupRoutes(app, services);
   registerLoginRoutes(app, services);
   registerAccountRoutes(app, services);
