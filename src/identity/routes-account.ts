@@ -33,8 +33,8 @@ const NOTICES: Readonly<Record<string, string>> = {
   reauthenticated: 'Code confirmed. Sensitive actions are available for five minutes.',
 
   'totp-rotated': 'Your authenticator has been replaced.',
-  'email-set': 'E-mail address saved. Sign in with it from now on.',
-  'email-changed': 'E-mail address changed. Sign in with the new one from now on.',
+  'email-set': 'Contact e-mail address saved.',
+  'email-changed': 'Contact e-mail address changed.',
 };
 
 const ACCOUNT_PATH = '/account';

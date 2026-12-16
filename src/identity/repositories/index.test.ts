@@ -96,13 +96,14 @@ describe('recovery codes repository', () => {
 describe('bootstrap tokens repository', () => {
   it('ID-1 ID-3 honours expiry and single use', () => {
     const { bootstrapTokens } = repositories();
-    bootstrapTokens.insert('t1', 1000);
+    bootstrapTokens.replaceOutstanding('t1', 1000);
     expect(bootstrapTokens.isUsable('t1', 999)).toBe(true);
     expect(bootstrapTokens.isUsable('t1', 1000)).toBe(false);
     expect(bootstrapTokens.isUsable('t2', 0)).toBe(false);
     expect(bootstrapTokens.consume('t1', 1000)).toBe(false);
     expect(bootstrapTokens.consume('t1', 500)).toBe(true);
     expect(bootstrapTokens.consume('t1', 500)).toBe(false);
+    bootstrapTokens.replaceOutstanding('t1', 2000);
     expect(bootstrapTokens.isUsable('t1', 500)).toBe(false);
   });
 });

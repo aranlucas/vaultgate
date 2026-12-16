@@ -59,6 +59,47 @@ describe('bootstrap', () => {
     expect(harness.identity.bootstrap.isTokenUsable(undefined)).toBe(false);
   });
 
+  it('ID-2 ID-4 rejects the previous token after rotation and prevents reuse after setup', async () => {
+    const first = createHarness();
+    first.identity.bootstrap.ensureToken();
+    const { database } = first;
+    const rotated = createHarness({ database });
+    rotated.identity.bootstrap.ensureToken();
+    const browser = rotated.browser();
+    const markup = await pageText(browser, '/setup');
+    const fields = {
+      csrf: csrfOf(markup),
+      email: EMAIL,
+      code: totpFor(enrolmentKeyOf(markup), rotated.now()),
+    };
+    const rejected = await browser.submit('/setup', { ...fields, token: first.setupToken() });
+    expect(rejected.status).toBe(400);
+    const accepted = await browser.submit('/setup', { ...fields, token: rotated.setupToken() });
+    expect(accepted.status).toBe(200);
+
+    const restarted = createHarness({ database, bootstrapToken: rotated.setupToken() });
+    restarted.identity.bootstrap.ensureToken();
+    expect(restarted.identity.bootstrap.isTokenUsable(first.setupToken())).toBe(false);
+    expect(restarted.identity.bootstrap.isTokenUsable(rotated.setupToken())).toBe(false);
+    const replay = await restarted
+      .browser()
+      .submit('/setup', { ...fields, token: rotated.setupToken() });
+    expect(replay.status).toBe(404);
+  });
+
+  it('ID-2 rolls back retirement of the current token if replacement fails', () => {
+    const first = createHarness();
+    first.identity.bootstrap.ensureToken();
+    const { database } = first;
+    database.exec(`CREATE TRIGGER fail_rotation BEFORE INSERT ON bootstrap_tokens
+      BEGIN SELECT RAISE(ABORT, 'replacement failed'); END`);
+    const rotated = createHarness({ database });
+    expect(() => {
+      rotated.identity.bootstrap.ensureToken();
+    }).toThrow(/replacement failed/);
+    expect(first.identity.bootstrap.isTokenUsable(first.setupToken())).toBe(true);
+  });
+
   it('ID-1 mints nothing once an operator exists', async () => {
     const harness = createHarness();
     await setUpOperator(harness);

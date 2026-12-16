@@ -40,10 +40,12 @@ export function createBootstrap(dependencies: BootstrapDependencies): Bootstrap 
       if (minted.done || operators.count() > 0) {
         return;
       }
-      minted.done = true;
       if (!presetToken) throw new Error('Set VAULTGATE_BOOTSTRAP_TOKEN for initial enrolment');
-      const token = presetToken;
-      bootstrapTokens.insert(hashBootstrapToken(token), clock() + BOOTSTRAP_TOKEN_TTL_MS);
+      bootstrapTokens.replaceOutstanding(
+        hashBootstrapToken(presetToken),
+        clock() + BOOTSTRAP_TOKEN_TTL_MS,
+      );
+      minted.done = true;
       logger.info(`Open ${publicUrl}/setup to create the operator account`);
     },
     isTokenUsable: (token) =>

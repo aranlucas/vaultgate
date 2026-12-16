@@ -65,7 +65,7 @@ describe('POST /account/email', () => {
     expect(await bad.text()).toContain('enter a valid e-mail address');
     expect(changed.status).toBe(303);
     expect(changed.headers.get('location')).toBe('/account?notice=email-changed');
-    expect(after).toContain('E-mail address changed.');
+    expect(after).toContain('Contact e-mail address changed.');
     expect(after).toContain(`Signed in as <strong>${NEW_EMAIL}</strong>`);
     expect(harness.stores.operators.findAny()?.email).toBe(NEW_EMAIL);
     expect(harness.audits.filter((event) => event.action === 'email.changed')).toHaveLength(1);
@@ -121,7 +121,7 @@ describe('legacy mode (account created before the operator-email migration)', ()
     expect(badText).toContain('enter a valid e-mail address');
     expect(set.status).toBe(303);
     expect(set.headers.get('location')).toBe('/account?notice=email-set');
-    expect(after).toContain('E-mail address saved.');
+    expect(after).toContain('Contact e-mail address saved.');
     expect(after).toContain(`Signed in as <strong>${NEW_EMAIL}</strong>`);
     expect(after).toContain('<h2>Sessions</h2>');
     expect(loginPage).not.toContain('name="email"');
