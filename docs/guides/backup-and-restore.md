@@ -85,29 +85,85 @@ scale the app to zero first and back to one afterwards.
 
 ## Restoring
 
-1. Stop vaultgate.
-2. Preserve the existing database and its `-wal` and `-shm` files together outside the data
-   directory. Restore the backup to `VAULTGATE_DATA_DIR`, including only the side files from
-   that same backup. For Compose, use the stopped service container's writable mounts from
-   the original project. Set `backup` to the verified directory printed above and run the
-   following command before restarting.
+Keep the service stopped throughout the restore. A stale WAL can replay changes from the
+old database onto the restored one. Both commands move the existing database, WAL and
+shared memory files together into a private `pre-restore-*` directory inside the data
+volume. Record the printed path. If a move fails, the command attempts to put back any
+files already moved and exits before installing the backup. On any error, leave the
+service stopped and check both directories before proceeding.
 
-   ```bash
-   docker run --rm -i --volumes-from "$(docker compose ps -aq vaultgate)" alpine \
-     sh -ec 'cd /data && tar -xf - && test -s vaultgate.sqlite &&
-       chown 10001:10001 vaultgate.sqlite* && chmod 0600 vaultgate.sqlite*' \
-     < "${backup:?Set backup to the verified directory}/database.tar"
-   ```
+### Restore with Docker Compose
 
-   On Linux, set the restored files to owner `vaultgate` and mode `0600`.
+From the original Compose project, set `backup` to the verified backup directory printed
+above. The helper uses the stopped container's mounts. Its printed path is inside the
+volume mounted at `/data`. Only use an archive from your own trusted backup.
 
-3. Set `VAULTGATE_SECRET_KEY` to the value that was in use when the backup was taken.
-4. Start vaultgate. Migrations newer than the backup are applied automatically; a backup written
-   by a newer major version than the software you start is refused (see [Upgrading](upgrading.md)).
+```bash
+docker compose stop vaultgate &&
+docker run --rm -i --volumes-from "$(docker compose ps -aq vaultgate)" alpine \
+  sh -ec '
+  cd /data
+  umask 077
+  saved=$(mktemp -d "$PWD/pre-restore-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")
+  echo "Pre-restore directory: $saved"
+  for file in vaultgate.sqlite vaultgate.sqlite-wal vaultgate.sqlite-shm; do
+    [ -e "$file" ] || continue
+    if ! mv "$file" "$saved/"; then
+      for old in "$saved"/*; do
+        [ -e "$old" ] || continue
+        mv "$old" ./
+      done
+      exit 1
+    fi
+  done
+  tar -xf -
+  test -s vaultgate.sqlite
+  chown 10001:10001 vaultgate.sqlite*
+  chmod 0600 vaultgate.sqlite*
+' < "${backup:?Set backup to the verified directory}/database.tar"
+```
+
+### Restore on Debian or Ubuntu
+
+These commands use the default data directory and the single-file SQLite backup made
+above. Adjust the paths if you changed them. The online backup needs no WAL or shared
+memory files.
+
+```bash
+sudo systemctl stop vaultgate &&
+sudo sh -ec '
+  cd /var/lib/vaultgate
+  test -s /root/vaultgate-backup.sqlite
+  umask 077
+  saved=$(mktemp -d "$PWD/pre-restore-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")
+  echo "Pre-restore directory: $saved"
+  for file in vaultgate.sqlite vaultgate.sqlite-wal vaultgate.sqlite-shm; do
+    [ -e "$file" ] || continue
+    if ! mv "$file" "$saved/"; then
+      for old in "$saved"/*; do
+        [ -e "$old" ] || continue
+        mv "$old" ./
+      done
+      exit 1
+    fi
+  done
+  install -o vaultgate -g vaultgate -m 0600 /root/vaultgate-backup.sqlite vaultgate.sqlite
+  test -s vaultgate.sqlite
+'
+```
+
+### Restart and verify
+
+After a successful restore, set `VAULTGATE_SECRET_KEY` to the value used at backup time.
+Run `docker compose start vaultgate` or `sudo systemctl start vaultgate`. Startup applies
+pending migrations and refuses a backup written by a newer major version
+(see [Upgrading](upgrading.md)).
 
 Sign in through Sidequest with the same `VAULTGATE_OPERATOR_SUB` and the authenticator
-enrolled at backup time. Clients, grants and audit history return to the backup state.
-Review changes since the backup, including revocations, and replace the recovery codes.
+enrolled at backup time. **Delete the preserved `pre-restore-*` directory only after the
+service starts and you sign in successfully.** Clients, grants and audit history return to
+the backup state. Review changes since the backup, including revocations, and replace the
+recovery codes.
 
 ## If the key is lost
 
