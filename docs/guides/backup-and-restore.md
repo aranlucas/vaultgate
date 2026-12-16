@@ -31,19 +31,33 @@ safe. Either use SQLite's online backup while running, or copy the file while st
 
 ### Docker Compose
 
-The image has no `sqlite3` binary, so stop the service for the copy (a few seconds; agents get
-`vault_unavailable` meanwhile):
+Run this from the deployment directory with the same Compose project settings used at
+installation. Compose prefixes volume names with the project name. Reuse the stopped
+container's mounts so a guessed name cannot create an empty volume.
+
+Back up `secrets/vaultgate_secret_key` separately in secure storage. The following commands
+create a private directory under your home directory and archive the database with any matching WAL and shared
+memory files. The service stays stopped if copying or verification fails.
 
 ```bash
-docker compose stop vaultgate
-docker run --rm -v vaultgate-data:/data -v "$PWD/backups:/backups" alpine \
-  sh -c 'cp /data/vaultgate.sqlite* /backups/'
-docker compose start vaultgate
-cp secrets/vaultgate_secret_key backups/
+(
+  set -eu
+  umask 077
+  backup=$(mktemp -d "$HOME/vaultgate-backup.XXXXXXXX")
+  echo "Backup directory: $backup"
+  docker compose stop vaultgate
+  docker run --rm --volumes-from "$(docker compose ps -aq vaultgate)":ro alpine \
+    sh -ec 'cd /data && test -s vaultgate.sqlite && tar -cf - vaultgate.sqlite*' \
+    > "$backup/database.tar"
+  test -s "$backup/database.tar"
+  tar -tf "$backup/database.tar" > "$backup/contents.txt"
+  grep -Fx vaultgate.sqlite "$backup/contents.txt"
+  docker compose start vaultgate
+)
 ```
 
-Copying `vaultgate.sqlite*` picks up the `-wal` and `-shm` files if they exist; after a clean
-stop they normally do not.
+Check that the listing includes `vaultgate.sqlite`. If verification fails, check the project,
+container and available disk space before retrying. Keep the last verified backup.
 
 ### Debian or Ubuntu
 
@@ -72,9 +86,21 @@ scale the app to zero first and back to one afterwards.
 ## Restoring
 
 1. Stop vaultgate.
-2. Put `vaultgate.sqlite` back in `VAULTGATE_DATA_DIR`, remove any stale `vaultgate.sqlite-wal`
-   and `vaultgate.sqlite-shm` next to it, and make it readable and writable by the service user
-   only (uid 10001 in the container, `vaultgate` on Linux; mode `0600`).
+2. Preserve the existing database and its `-wal` and `-shm` files together outside the data
+   directory. Restore the backup to `VAULTGATE_DATA_DIR`, including only the side files from
+   that same backup. For Compose, use the stopped service container's writable mounts from
+   the original project. Set `backup` to the verified directory printed above and run the
+   following command before restarting.
+
+   ```bash
+   docker run --rm -i --volumes-from "$(docker compose ps -aq vaultgate)" alpine \
+     sh -ec 'cd /data && tar -xf - && test -s vaultgate.sqlite &&
+       chown 10001:10001 vaultgate.sqlite* && chmod 0600 vaultgate.sqlite*' \
+     < "${backup:?Set backup to the verified directory}/database.tar"
+   ```
+
+   On Linux, set the restored files to owner `vaultgate` and mode `0600`.
+
 3. Set `VAULTGATE_SECRET_KEY` to the value that was in use when the backup was taken.
 4. Start vaultgate. Migrations newer than the backup are applied automatically; a backup written
    by a newer major version than the software you start is refused (see [Upgrading](upgrading.md)).
