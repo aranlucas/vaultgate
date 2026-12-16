@@ -202,6 +202,7 @@ describe('valuesFromDocuments', () => {
       'policy.allowed_paths': '',
       'policy.allowed_request_headers': '',
       'policy.response_headers': 'location',
+      'policy.redact_query_params': '',
       'policy.max_body_bytes': '',
       'policy.follow_redirects': '',
       'policy.allow_query_credentials': '',

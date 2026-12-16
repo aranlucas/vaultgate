@@ -163,6 +163,7 @@ describe('http policy', () => {
       allowed_paths: ['/**'],
       allowed_request_headers: ['accept', 'content-type', 'if-none-match'],
       response_headers: ['content-type', 'content-length', 'location', 'retry-after'],
+      redact_query_params: [],
       max_body_bytes: 262_144,
       follow_redirects: false,
       allow_query_credentials: false,

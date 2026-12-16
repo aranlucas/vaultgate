@@ -13,6 +13,10 @@ import type { LocalHttp } from '../net/local-http.ts';
 
 export interface TailnetPeer {
   /**
+  RELAY-19: StableID from the daemon, never a hostname or supplied header.
+  */
+  readonly nodeId?: string | undefined;
+  /**
   The node's MagicDNS name without the trailing dot; it carries the machine name.
   */
   readonly node: string;
@@ -45,6 +49,7 @@ const WHOIS_TIMEOUT_MS = 2000;
 const MAX_WHOIS_BYTES = 256 * 1024;
 
 const nodeSchema = z.object({
+  StableID: z.string().min(1).optional(),
   Name: z.string().min(1),
   Tags: z.array(z.string()).nullish(),
   Addresses: z.array(z.string()).min(1),
@@ -69,10 +74,11 @@ function parsePeer(body: Buffer): TailnetPeer | undefined {
   if (!parsed.success) {
     return undefined;
   }
-  const { Name, Tags, Addresses, AllowedIPs, PrimaryRoutes } = parsed.data.Node;
+  const { StableID, Name, Tags, Addresses, AllowedIPs, PrimaryRoutes } = parsed.data.Node;
   const own = new Set(Addresses.map((prefix) => prefix.toLowerCase()));
   const isRoutingOthers = (AllowedIPs ?? []).some((prefix) => !own.has(prefix.toLowerCase()));
   return {
+    ...(StableID !== undefined && { nodeId: StableID }),
     node: Name.replace(/\.$/, ''),
     tags: (Tags ?? []).map((tag) => tag.toLowerCase()),
     addresses: Addresses.map((prefix) => withoutLength(prefix)),

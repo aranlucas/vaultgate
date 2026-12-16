@@ -21,6 +21,7 @@ import type { LocalMessage, LocalRequestFunction } from '../net/local-http.ts';
 import type { RequestOptions } from 'node:http';
 
 const CONFIG: RelayConfig = {
+  registrationMode: 'log-only',
   listen: LISTEN,
   tags: ['tag:sandbox'],
   collections: [SCOPED_COLLECTION],
@@ -55,9 +56,12 @@ function fakeLocalApi(asked: RequestOptions[]): LocalRequestFunction {
   };
 }
 
-function relay(request?: LocalRequestFunction): ReturnType<typeof createRelay> {
+function relay(
+  request?: LocalRequestFunction,
+  config: RelayConfig = CONFIG,
+): ReturnType<typeof createRelay> {
   return createRelay({
-    config: CONFIG,
+    config,
     listen: LISTEN,
     vault: relayVault(),
     requestSync: () => Promise.resolve(ok(undefined)),
@@ -70,6 +74,12 @@ function relay(request?: LocalRequestFunction): ReturnType<typeof createRelay> {
 }
 
 describe('createRelay', () => {
+  it('RELAY-19 defaults to enforcement when a caller bypasses environment parsing', async () => {
+    const { registrationMode: _mode, ...config } = CONFIG;
+    const app = relay(fakeLocalApi([]), config);
+    const response = await app.request('/status', { headers: { host: RELAY_HOST } });
+    expect(response.status).toBe(403);
+  });
   it('RELAY-3 asks the configured LocalAPI socket who the caller is', async () => {
     const asked: RequestOptions[] = [];
     const app = relay(fakeLocalApi(asked));

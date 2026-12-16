@@ -5,6 +5,7 @@
  */
 import { ok } from '../result.ts';
 
+import type { RelayRegistration } from '../auth/relay-registration.ts';
 import type { ItemSummary, VaultClient, VaultResult } from '../vault/client.ts';
 
 export interface RelayScope {
@@ -50,6 +51,11 @@ export function createScope(
 RELAY-4, RELAY-12: a live login or secure note, listed by id, held in a listed collection, or any with the whole-vault scope.
 */
 export function isInScope(scope: RelayScope, item: ItemSummary): boolean {
+  // RELAY-20: control-plane credentials are excluded even if a collection
+  // or explicit id accidentally includes them, including the migration mode.
+  if (/tailscale|tailnet/i.test(item.name)) {
+    return false;
+  }
   const isServedType = item.type === 'login' || item.type === 'secureNote';
   const isListed =
     scope.all ||
@@ -67,16 +73,21 @@ export async function findInScope(
   vault: VaultClient,
   scope: RelayScope,
   term: string,
+  registration?: RelayRegistration,
 ): VaultResult<readonly ItemSummary[]> {
+  const isAllowed = (item: ItemSummary): boolean =>
+    isInScope(scope, item) &&
+    (registration === undefined ||
+      isInScope(createScope(registration.collections, registration.items), item));
   if (UUID.test(term)) {
     const item = await vault.getItem(term);
     if (!item.ok) {
       return item.error.code === 'not_found' ? ok([]) : item;
     }
-    return ok(isInScope(scope, item.value) ? [item.value] : []);
+    return ok(isAllowed(item.value) ? [item.value] : []);
   }
   const found = await vault.searchItems({ text: term, limit: SEARCH_LIMIT });
-  return found.ok ? ok(found.value.filter((item) => isInScope(scope, item))) : found;
+  return found.ok ? ok(found.value.filter((item) => isAllowed(item))) : found;
 }
 
 /**

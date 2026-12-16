@@ -13,6 +13,7 @@ import { captureLogger } from './logging.ts';
 
 import type { StoredItem } from './vault-fixture.ts';
 import type { AuditEvent, AuditSink } from '../audit/event.ts';
+import type { RelayRegistrations } from '../auth/relay-registration.ts';
 import type { IssueMcpToken } from '../relay/mcp-token.ts';
 import type { TailnetPeer, WhoIs } from '../relay/whois.ts';
 import type { ItemSummary } from '../vault/client.ts';
@@ -46,6 +47,7 @@ export const LISTEN = { host: '100.64.0.10', port: 8087 } as const;
 export const RELAY_HOST = '100.64.0.10:8087';
 export const PEER_ADDRESS = '100.64.0.20';
 export const PEER: TailnetPeer = {
+  nodeId: 'n-test-node',
   node: 'sandbox-1.example.ts.net',
   tags: ['tag:sandbox'],
   addresses: [PEER_ADDRESS, 'fd7a:115c:a1e0::20'],
@@ -162,6 +164,8 @@ export interface RelayHarness {
 }
 
 export interface RelayHarnessOptions {
+  readonly tags?: readonly string[];
+  readonly registrations?: RelayRegistrations;
   readonly whoIs?: WhoIs;
   /**
   The operator's sync `/sync` asks for; the in-memory vault's own by default.
@@ -182,8 +186,21 @@ export function relayHarness(options: RelayHarnessOptions = {}): RelayHarness {
   let nowMs = Date.parse('2026-10-14T12:00:00.000Z');
   const address = 'peerAddress' in options ? options.peerAddress : PEER_ADDRESS;
   const app = createRelayApp({
+    registrations: options.registrations ?? {
+      mode: 'log-only',
+      find: () => ({
+        registration: {
+          nodeId: 'n-test-node',
+          sessionId: 'fixture',
+          expiresAt: Number.MAX_SAFE_INTEGER,
+          collections: [SCOPED_COLLECTION],
+          items: [RELAY_ID.note],
+          mcpScopes: [],
+        },
+      }),
+    },
     listen: options.listen ?? LISTEN,
-    tags: ['tag:sandbox'],
+    tags: options.tags ?? ['tag:sandbox'],
     scope: relayScope(),
     whoIs: options.whoIs ?? (() => Promise.resolve(PEER)),
     peerAddress: () => address,

@@ -43,6 +43,10 @@ export function handleMcpToken(
     ip: caller.ip,
     details: {
       node: caller.node,
+      ...(caller.registration !== undefined && {
+        nodeId: caller.registration.nodeId,
+        sessionId: caller.registration.sessionId,
+      }),
       ...(grant === undefined && { reason: 'no_consent' }),
     },
   });

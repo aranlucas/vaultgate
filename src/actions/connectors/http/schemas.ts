@@ -98,6 +98,7 @@ export const httpPolicySchema = commonPolicySchema.extend({
   response_headers: z
     .array(headerNameSchema)
     .default(['content-type', 'content-length', 'location', 'retry-after']),
+  redact_query_params: z.array(z.string().min(1).max(256)).max(100).default([]),
   max_body_bytes: z.number().int().min(1).max(MAX_BODY_BYTES).default(DEFAULT_BODY_BYTES),
   follow_redirects: z.boolean().default(false),
   allow_query_credentials: z.boolean().default(false),

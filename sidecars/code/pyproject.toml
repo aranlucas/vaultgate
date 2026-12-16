@@ -8,7 +8,7 @@ requires-python = "==3.12.*"
 # semble is the runtime dependency; pathspec (include and exclude) comes with it. semble-grammars
 # (its tree-sitter grammars, which semble requires) is pinned too: vaultgate_code.grammars reads
 # its manifest to extract and verify the grammars directory.
-dependencies = ["semble==0.6.1", "semble-grammars==0.1.2"]
+dependencies = ["semble==0.6.1", "semble-grammars==0.1.2", "meteorjson[orjson]==3.13.0"]
 
 [dependency-groups]
 dev = ["mypy==2.3.1", "pytest==9.1.1", "pytest-cov==7.1.0", "ruff==0.16.9"]
@@ -17,6 +17,9 @@ dev = ["mypy==2.3.1", "pytest==9.1.1", "pytest-cov==7.1.0", "ruff==0.16.9"]
 # Not built or installed as a package: nothing needs an unlocked build backend. The code runs
 # from src/ (PYTHONPATH in the image, `pythonpath` for pytest).
 package = false
+# Semble and vicinity still import orjson. The meteorjson extra supplies their compatibility
+# import hook; exclude the unpatched original rather than installing both native libraries.
+exclude-dependencies = ["orjson"]
 
 [tool.pytest.ini_options]
 # tests/ holds `childtargets`, the build-child stand-ins a spawned child must import by name.

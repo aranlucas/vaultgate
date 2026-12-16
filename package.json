@@ -1,6 +1,6 @@
 {
   "name": "vaultgate",
-  "version": "0.1.0-rc.31",
+  "version": "0.1.0-rc.40",
   "private": true,
   "description": "Remote MCP server for Bitwarden with OAuth 2.1, so AI agents can use your credentials over HTTPS without ever seeing them.",
   "keywords": [
@@ -60,27 +60,27 @@
     "commit-msg": "node scripts/check-commit-message.mjs --file \"$1\""
   },
   "dependencies": {
-    "@hono/node-server": "2.1.1",
-    "@modelcontextprotocol/server": "2.0.0",
-    "hono": "4.13.8",
+    "@hono/node-server": "2.1.11",
+    "@modelcontextprotocol/server": "2.3.1",
+    "hono": "4.13.24",
     "mssql": "12.7.2",
     "pg": "8.23.0",
     "pino": "10.3.1",
     "ssh2": "1.17.0",
-    "zod": "4.6.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
     "@eslint/js": "10.0.1",
-    "@modelcontextprotocol/client": "2.0.0",
+    "@modelcontextprotocol/client": "2.3.1",
     "@types/mssql": "12.3.0",
     "@types/node": "26.6.2",
     "@types/pg": "8.23.1",
     "@types/ssh2": "1.15.6",
-    "@vitest/coverage-v8": "5.0.1",
+    "@vitest/coverage-v8": "5.0.5",
     "@vitest/eslint-plugin": "1.6.27",
     "cspell": "10.3.3",
-    "dependency-cruiser": "18.4.0",
+    "dependency-cruiser": "18.7.2",
     "eslint": "10.11.0",
     "eslint-config-prettier": "10.1.8",
     "eslint-import-resolver-typescript": "4.4.5",
@@ -95,13 +95,13 @@
     "knip": "6.37.0",
     "lint-staged": "17.5.1",
     "lockfile-lint": "5.0.1",
-    "markdownlint-cli2": "0.23.3",
+    "markdownlint-cli2": "0.24.2",
     "prettier": "3.9.8",
     "simple-git-hooks": "2.14.0",
     "sort-package-json": "4.0.0",
     "typescript": "5.9.3",
     "typescript-eslint": "8.70.1",
-    "vitest": "5.0.1"
+    "vitest": "5.0.5"
   },
   "engines": {
     "node": ">=26.0.0"
