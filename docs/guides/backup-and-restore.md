@@ -10,9 +10,9 @@ vaultgate's state is one SQLite file plus one key. Specification:
 | `vaultgate.sqlite`     | `VAULTGATE_DATA_DIR`: `/data` in the container, `/var/lib/vaultgate` on Linux, the `vaultgate-data` share on Azure | The operator account, the enrolled authenticator, recovery codes, OAuth clients, consents, tokens and the audit trail. |
 | `VAULTGATE_SECRET_KEY` | `secrets/vaultgate_secret_key` (Compose), `/etc/vaultgate/vaultgate.env` (Linux), Key Vault `secret-key` (Azure)   | Encrypts the stored TOTP secret and the vault connection, and keys session binding. Without it neither can be read.    |
 
-Back them up together and keep the key outside the backup of the database if you can, since the
-two together are what an attacker would need to impersonate the operator and, once the vault
-connection has been saved on the Vault page, to read the master password and API key as well.
+Store the key separately from the database. Together they expose the saved vault credentials
+and authenticator seed. Securely retain the [Sidequest settings](../../README.md#sidequest-operator-sign-in)
+and verify that the operator can access the registered account.
 
 What you do **not** need:
 
@@ -20,13 +20,9 @@ What you do **not** need:
   vault and its session; it is rebuilt by login and sync on the next start.
 - The Bitwarden vault itself. vaultgate stores no vault content, ever. Your vault's backup is
   Bitwarden's or Vaultwarden's own concern.
-- The configuration file, beyond the key. Everything else in it is easy to recreate, but backing
-  it up costs nothing.
 
-The database contains no raw secret: passwords are scrypt hashes, tokens, codes and session ids
-are SHA-256 hashes, the TOTP secret and the saved vault connection are AES-256-GCM ciphertext
-under the key. A backup is still sensitive, because a token hash plus the ability to write the
-database is enough to mint access.
+Treat the database as sensitive. Recovery codes are hashed. The TOTP secret and saved vault
+connection are encrypted under `VAULTGATE_SECRET_KEY`.
 
 ## Taking a backup
 
@@ -35,19 +31,33 @@ safe. Either use SQLite's online backup while running, or copy the file while st
 
 ### Docker Compose
 
-The image has no `sqlite3` binary, so stop the service for the copy (a few seconds; agents get
-`vault_unavailable` meanwhile):
+Run this from the deployment directory with the same Compose project settings used at
+installation. Compose prefixes volume names with the project name. Reuse the stopped
+container's mounts so a guessed name cannot create an empty volume.
+
+Back up `secrets/vaultgate_secret_key` separately in secure storage. The following commands
+create a private directory under your home directory and archive the database with any matching WAL and shared
+memory files. The service stays stopped if copying or verification fails.
 
 ```bash
-docker compose stop vaultgate
-docker run --rm -v vaultgate-data:/data -v "$PWD/backups:/backups" alpine \
-  sh -c 'cp /data/vaultgate.sqlite* /backups/'
-docker compose start vaultgate
-cp secrets/vaultgate_secret_key backups/
+(
+  set -eu
+  umask 077
+  backup=$(mktemp -d "$HOME/vaultgate-backup.XXXXXXXX")
+  echo "Backup directory: $backup"
+  docker compose stop vaultgate
+  docker run --rm --volumes-from "$(docker compose ps -aq vaultgate)":ro alpine \
+    sh -ec 'cd /data && test -s vaultgate.sqlite && tar -cf - vaultgate.sqlite*' \
+    > "$backup/database.tar"
+  test -s "$backup/database.tar"
+  tar -tf "$backup/database.tar" > "$backup/contents.txt"
+  grep -Fx vaultgate.sqlite "$backup/contents.txt"
+  docker compose start vaultgate
+)
 ```
 
-Copying `vaultgate.sqlite*` picks up the `-wal` and `-shm` files if they exist; after a clean
-stop they normally do not.
+Check that the listing includes `vaultgate.sqlite`. If verification fails, check the project,
+container and available disk space before retrying. Keep the last verified backup.
 
 ### Debian or Ubuntu
 
@@ -75,36 +85,114 @@ scale the app to zero first and back to one afterwards.
 
 ## Restoring
 
-1. Stop vaultgate.
-2. Put `vaultgate.sqlite` back in `VAULTGATE_DATA_DIR`, remove any stale `vaultgate.sqlite-wal`
-   and `vaultgate.sqlite-shm` next to it, and make it readable and writable by the service user
-   only (uid 10001 in the container, `vaultgate` on Linux; mode `0600`).
-3. Set `VAULTGATE_SECRET_KEY` to the value that was in use when the backup was taken.
-4. Start vaultgate. Migrations newer than the backup are applied automatically; a backup written
-   by a newer major version than the software you start is refused (see [Upgrading](upgrading.md)).
+Keep the service stopped throughout the restore. A stale WAL can replay changes from the
+old database onto the restored one. Both commands move the existing database, WAL and
+shared memory files together into a private `pre-restore-*` directory inside the data
+volume. Record the printed path. If a move fails, the command attempts to put back any
+files already moved and exits before installing the backup. On any error, leave the
+service stopped and check both directories before proceeding.
 
-Everything in the database restores as it was: the operator signs in with the same password and
-authenticator, connected clients keep working until their tokens expire, and the audit trail is
-intact up to the backup.
+### Restore with Docker Compose
+
+From the original Compose project, set `backup` to the verified backup directory printed
+above. The helper uses the stopped container's mounts. Its printed path is inside the
+volume mounted at `/data`. Only use an archive from your own trusted backup.
+
+```bash
+docker compose stop vaultgate &&
+docker run --rm -i --volumes-from "$(docker compose ps -aq vaultgate)" alpine \
+  sh -ec '
+  cd /data
+  umask 077
+  saved=$(mktemp -d "$PWD/pre-restore-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")
+  echo "Pre-restore directory: $saved"
+  for file in vaultgate.sqlite vaultgate.sqlite-wal vaultgate.sqlite-shm; do
+    [ -e "$file" ] || continue
+    if ! mv "$file" "$saved/"; then
+      for old in "$saved"/*; do
+        [ -e "$old" ] || continue
+        mv "$old" ./
+      done
+      exit 1
+    fi
+  done
+  tar -xf -
+  test -s vaultgate.sqlite
+  chown 10001:10001 vaultgate.sqlite*
+  chmod 0600 vaultgate.sqlite*
+' < "${backup:?Set backup to the verified directory}/database.tar"
+```
+
+### Restore on Debian or Ubuntu
+
+These commands use the default data directory and the single-file SQLite backup made
+above. Adjust the paths if you changed them. The online backup needs no WAL or shared
+memory files.
+
+```bash
+sudo systemctl stop vaultgate &&
+sudo sh -ec '
+  cd /var/lib/vaultgate
+  test -s /root/vaultgate-backup.sqlite
+  umask 077
+  saved=$(mktemp -d "$PWD/pre-restore-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")
+  echo "Pre-restore directory: $saved"
+  for file in vaultgate.sqlite vaultgate.sqlite-wal vaultgate.sqlite-shm; do
+    [ -e "$file" ] || continue
+    if ! mv "$file" "$saved/"; then
+      for old in "$saved"/*; do
+        [ -e "$old" ] || continue
+        mv "$old" ./
+      done
+      exit 1
+    fi
+  done
+  install -o vaultgate -g vaultgate -m 0600 /root/vaultgate-backup.sqlite vaultgate.sqlite
+  test -s vaultgate.sqlite
+'
+```
+
+### Restart and verify
+
+After a successful restore, set `VAULTGATE_SECRET_KEY` to the value used at backup time.
+Run `docker compose start vaultgate` or `sudo systemctl start vaultgate`. Startup applies
+pending migrations and refuses a backup written by a newer major version
+(see [Upgrading](upgrading.md)).
+
+Sign in through Sidequest with the same `VAULTGATE_OPERATOR_SUB` and the authenticator
+enrolled at backup time. **Delete the preserved `pre-restore-*` directory only after the
+service starts and you sign in successfully.** Clients, grants and audit history return to
+the backup state. Review changes since the backup, including revocations, and replace the
+recovery codes.
 
 ## If the key is lost
 
-Start with the database and a new `VAULTGATE_SECRET_KEY` (at least 32 random bytes, base64 or
-hex). The store opens, OAuth tokens and clients are unaffected, but the TOTP secret cannot be
-decrypted:
+Start with the restored database and a new `VAULTGATE_SECRET_KEY` (at least 32 random bytes,
+base64 or hex). The old authenticator and saved vault connection cannot be decrypted.
+The same steps apply if you rotate the key or lose the authenticator. For a lost authenticator
+alone, keep the original key and vault connection.
 
-1. Sign in with your e-mail address, password and a **recovery code** (they are hashes, not
-   ciphertext, so they still work).
-2. On **Account & security** confirm your password, then **Set up a new authenticator**.
-3. **Generate new recovery codes** while you are there.
+You need **two unused recovery codes** when TOTP is unavailable.
 
-Rotating the key deliberately follows the same steps; nothing else needs to change.
+1. Sign in through Sidequest and use the first recovery code for local sign-in.
+2. On **Account & security**, use the second code to confirm the sensitive action.
+   Choose **Set up a new authenticator** and verify a code from the new authenticator.
+3. Generate new recovery codes and save them outside the vault.
+4. If the key changed, re-enter the vault connection on **Vault**.
 
 ## If the database is lost
 
-Without the database there is no operator account, so start-up logs a fresh bootstrap URL
-(see [First run](first-run.md)). Every OAuth client and consent is gone; each agent has to be
-connected again. The vault is untouched: vaultgate never held it.
+Restore a backup if possible. If none survives, a fresh installation loses all local grants,
+clients and audit history. The Bitwarden vault itself is separate.
+
+1. Stop the service. Verify the [Sidequest configuration](../../README.md#sidequest-operator-sign-in),
+   especially `VAULTGATE_OPERATOR_SUB`.
+2. Before starting with an empty data directory, explicitly set `VAULTGATE_BOOTSTRAP_TOKEN`
+   to a new random 32-byte value encoded as hex. Startup requires this token for enrolment.
+3. Start the service. Within 30 minutes visit `/setup`, sign in through Sidequest and enter
+   the token, contact address and new authenticator code. Save the recovery codes offline.
+4. Remove `VAULTGATE_BOOTSTRAP_TOKEN`, restart with the updated environment, reconnect the
+   vault and authorize each agent again. See [First run](first-run.md).
 
 ## Retention
 

@@ -70,50 +70,74 @@ vaultgate is built so that the agent never needs the value:
 Hosted agents reach MCP servers over HTTPS and cannot run a process next to your vault, and the
 other Bitwarden MCP servers are built for exactly that local process:
 
-| Server                                                                                                                                                                         | Where it runs                                                  | Who holds the master password / API key                                                                        | Client authorization                                                                                                                               | Consent and scopes                                                                                                                                     | Revocation                                                                                                    | Audit trail                                                                      | Using a credential without seeing it                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [Official `bitwarden/mcp-server`](https://github.com/bitwarden/mcp-server)                                                                                                     | Local, stdio; its README says it must never be hosted publicly | Your machine: the `bw` CLI session (`BW_SESSION`) in the client's configuration, or an OS password dialog      | None; whoever launches the process                                                                                                                 | None; every tool is available to the launching client                                                                                                  | Lock the vault or end the `bw` session                                                                        | Not described                                                                    | Not described                                                                                              |
-| [warden-mcp](https://github.com/icoretech/warden-mcp), remote mode                                                                                                             | A long-running HTTP service you host                           | The client, which sends them as `X-BW-Password`, `X-BW-ClientId` and `X-BW-ClientSecret` headers on every call | None built in ("no built-in authentication layer in v1")                                                                                           | None; `READONLY` and `NOREVEAL` switches apply to every client alike                                                                                   | Rotate the Bitwarden credentials                                                                              | Not described                                                                    | Not described                                                                                              |
-| Typical community servers, e.g. [vaultwarden-mcp](https://github.com/rmangaha/vaultwarden-mcp), [bitwarden-mcp-server](https://github.com/giuliolibrando/bitwarden-mcp-server) | Local stdio, or a plain HTTP port                              | The server process, from environment variables holding the e-mail address and master password                  | None                                                                                                                                               | None                                                                                                                                                   | Rotate the Bitwarden credentials                                                                              | Not described                                                                    | Not described                                                                                              |
-| vaultgate                                                                                                                                                                      | Your host, reachable over HTTPS by hosted agents               | The vaultgate process only; the agent holds an opaque token                                                    | Built-in OAuth 2.1 authorization server: operator login with TOTP, PKCE, RFC 9728 / 8414 / 8707 / 7591 / 7009 / 9207, Client ID Metadata Documents | Per-client consent page; `vault:read`, `vault:reveal`, `vault:generate`, `vault:write` (off by default); `actions:*` scopes for each enabled connector | Per client or per token from the console's Agents page; refresh tokens rotate and a replay revokes the family | Every tool call, login, consent, token issue, refresh and revocation, exportable | Typed actions at targets you define: `http` (with Microsoft Graph), `sql`, `ssh`, `winrm`, `code` (Semble) |
+| Server                                                                                                                                                                         | Where it runs                                                  | Who holds the master password / API key                                                                        | Client authorization                                                                                                                                      | Consent and scopes                                                                                                                                     | Revocation                                                                                                    | Audit trail                                                                      | Using a credential without seeing it                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [Official `bitwarden/mcp-server`](https://github.com/bitwarden/mcp-server)                                                                                                     | Local, stdio; its README says it must never be hosted publicly | Your machine: the `bw` CLI session (`BW_SESSION`) in the client's configuration, or an OS password dialog      | None; whoever launches the process                                                                                                                        | None; every tool is available to the launching client                                                                                                  | Lock the vault or end the `bw` session                                                                        | Not described                                                                    | Not described                                                                                              |
+| [warden-mcp](https://github.com/icoretech/warden-mcp), remote mode                                                                                                             | A long-running HTTP service you host                           | The client, which sends them as `X-BW-Password`, `X-BW-ClientId` and `X-BW-ClientSecret` headers on every call | None built in ("no built-in authentication layer in v1")                                                                                                  | None; `READONLY` and `NOREVEAL` switches apply to every client alike                                                                                   | Rotate the Bitwarden credentials                                                                              | Not described                                                                    | Not described                                                                                              |
+| Typical community servers, e.g. [vaultwarden-mcp](https://github.com/rmangaha/vaultwarden-mcp), [bitwarden-mcp-server](https://github.com/giuliolibrando/bitwarden-mcp-server) | Local stdio, or a plain HTTP port                              | The server process, from environment variables holding the e-mail address and master password                  | None                                                                                                                                                      | None                                                                                                                                                   | Rotate the Bitwarden credentials                                                                              | Not described                                                                    | Not described                                                                                              |
+| vaultgate                                                                                                                                                                      | Your host, reachable over HTTPS by hosted agents               | The vaultgate process only; the agent holds an opaque token                                                    | Built-in OAuth 2.1 authorization server: Sidequest login with local TOTP, PKCE, RFC 9728 / 8414 / 8707 / 7591 / 7009 / 9207, Client ID Metadata Documents | Per-client consent page; `vault:read`, `vault:reveal`, `vault:generate`, `vault:write` (off by default); `actions:*` scopes for each enabled connector | Per client or per token from the console's Agents page; refresh tokens rotate and a replay revokes the family | Every tool call, login, consent, token issue, refresh and revocation, exportable | Typed actions at targets you define: `http` (with Microsoft Graph), `sql`, `ssh`, `winrm`, `code` (Semble) |
 
 "Not described" means the project's README does not document one. Dated verification notes with
 links, and when the official stdio server is the better choice: [`docs/comparison.md`](docs/comparison.md).
 
 ## Quick start
 
-The current version is 0.1.0-rc.40 (`package.json`; releases are tagged on GitHub). On a VM with
+Use a revision of the aranlucas fork that includes Sidequest. On a VM with
 Docker Engine, the Compose plugin, a DNS name pointing at it and ports 80 and 443 reachable from
 the internet:
 
 ```bash
-git clone https://github.com/adamrowles1996/vaultgate.git
+git clone https://github.com/aranlucas/vaultgate.git
 cd vaultgate
-cp .env.example .env
+install -m 600 .env.example .env
 ```
 
-Set `VAULTGATE_DOMAIN`, `VAULTGATE_PUBLIC_URL` and `VAULTGATE_VERSION` in `.env`, then:
+Set `VAULTGATE_DOMAIN` and `VAULTGATE_PUBLIC_URL` in `.env`. Compose builds this fork locally.
+The upstream image lacks Sidequest.
+
+### Sidequest operator sign-in
+
+Before starting, create a confidential web client at [Create client](https://auth.aranlucas.workers.dev/account/operator)
+for each environment. Use authorization code, PKCE S256, `client_secret_basic`, scopes
+`openid profile email` and the exact callback `https://vault.example.com/api/auth/callback/sidequest`.
+Use a non-loopback HTTPS host for each environment, including development. Logout is local with no logout URL.
+
+Set these server variables via the deployment's secret manager or a protected environment file.
+
+- `BETTER_AUTH_CLIENT_ID` and `BETTER_AUTH_CLIENT_SECRET` from the client registration.
+- `BETTER_AUTH_SECRET` as a new random secret of at least 32 characters.
+- `VAULTGATE_OPERATOR_SUB` as the existing operator's exact Sidequest user ID. Only one operator is
+  supported. Verify this ID before starting. The first start pins it in SQLite and a change fails closed.
+- For new installations only, set a fresh random `VAULTGATE_BOOTSTRAP_TOKEN` (32 bytes encoded
+  as hex) for initial TOTP enrolment. Remove it after setup.
+
+Back up SQLite before upgrading. Migration 009 keeps the operator ID, TOTP, recovery codes, audit
+history and grants, removes password hashes and invalidates browser sessions and pending approvals.
+The existing operator must still complete local step-up. Keep `VAULTGATE_SECRET_KEY` unchanged.
+Better Auth stores its own session in the same database. The shared service does not attest MFA,
+so sensitive changes require a fresh authenticator or recovery code. Vaultgate still issues MCP
+tokens because consent and revocation depend on the enabled tools and per-client grants.
+
+For a fresh Compose installation, prepare the vault secrets and start the service.
 
 ```bash
 mkdir -p secrets
 head -c 32 /dev/urandom | base64 > secrets/vaultgate_secret_key
 touch secrets/bw_password secrets/bw_client_secret
 chmod 0400 secrets/* && sudo chown 10001 secrets/*
-docker compose up -d
+docker compose up --build -d
 docker compose logs -f vaultgate
 ```
 
-First run: the log prints a one-time `/setup?token=…` URL. Open it and create the operator
-account with an e-mail address, a password and a code from your authenticator (TOTP). That
-password is vaultgate's own operator login; it is not, and never becomes, your Bitwarden master
-password. Sign in, and on the **Vault** page connect the vault: server, API key client id and
+On first run, open `/setup` within 30 minutes, sign in through Sidequest and enter the setup
+token, contact address and authenticator code. Save the recovery codes outside the vault.
+On the **Vault** page connect the vault with its server, API key client id and
 secret, and master password. vaultgate stores that connection encrypted under
 `VAULTGATE_SECRET_KEY`, so it survives restarts and upgrades. Then add `https://<host>/mcp` to
 Claude (or Claude Code, Codex, ChatGPT, the MCP Inspector) as a remote MCP server and approve the scopes on
 the consent page. The `bw` CLI that vaultgate drives is bundled in the image and installed by
 `install.sh`; nothing else is needed on the host. Walkthrough:
-[`docs/guides/first-run.md`](docs/guides/first-run.md); details and the verification of the
-image: [`docs/guides/install-docker-compose.md`](docs/guides/install-docker-compose.md).
+[`docs/guides/first-run.md`](docs/guides/first-run.md); build instructions: [`docs/guides/install-docker-compose.md`](docs/guides/install-docker-compose.md).
 
 To let agents use credentials rather than read them, set `VAULTGATE_ENABLE_ACTIONS=true` and the
 switch for each connector you want, restart, and add connections (targets) on the console's **Connections**
@@ -126,14 +150,14 @@ Claude / Codex ──HTTPS + Bearer──▶ vaultgate ──loopback──▶ b
                  ▲                    │    │
                  │                    │    └──pinned──▶ your API, database, SSH or WinRM host
                  └── OAuth 2.1 ◀──────┘        (credential injected by vaultgate, result scrubbed)
-                   (consent page, operator login with TOTP)
+                   (consent page, Sidequest login with local TOTP)
 ```
 
 1. An agent calls `/mcp` and is challenged with `WWW-Authenticate`.
 2. It discovers the authorization server from the protected resource metadata,
    registers (Client ID Metadata Document, dynamic registration, or a
    pre-registered id) and sends you to the consent page.
-3. You log in (password + TOTP) and approve the scopes: `vault:read`,
+3. You log in (Sidequest + local TOTP) and approve the scopes: `vault:read`,
    `vault:reveal`, `vault:generate`, optionally `vault:write`, and the `actions:*`
    scopes of each connector the deployment enables.
 4. With an `actions:*` scope, the agent lists the targets granted to it and calls
@@ -155,9 +179,8 @@ public `https://` origin that hosted agents can reach.
 | Debian or Ubuntu VM, `install.sh`       | [`docs/guides/install-linux.md`](docs/guides/install-linux.md)                   |
 | Your own reverse proxy (Caddy, nginx)   | [`docs/guides/reverse-proxy.md`](docs/guides/reverse-proxy.md)                   |
 
-Releases publish `ghcr.io/adamrowles1996/vaultgate:<version>` for `linux/amd64` and
-`linux/arm64`, signed with Sigstore cosign and carrying an SBOM and a provenance attestation,
-plus `vaultgate-<version>.tgz` and its `.sha256` for the script install.
+The Linux installer requires a Sidequest-enabled release from this fork with a
+`vaultgate-<version>.tgz` archive and matching `.sha256`. Until one is published, use Compose.
 
 ## Documentation
 

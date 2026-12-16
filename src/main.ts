@@ -16,7 +16,8 @@ import {
 } from './bitwarden/index.ts';
 import { describeConfig, loadConfig } from './config/index.ts';
 import { createApp } from './http/app.ts';
-import { createGuards, createIdentity, CURRENT_PARAMETERS } from './identity/index.ts';
+import { createGuards, createIdentity } from './identity/index.ts';
+import { createSharedAuth, sharedSettings } from './identity/shared-auth.ts';
 import { createLogger } from './logger.ts';
 import { createPinnedHttpsFetch } from './net/pinned-https.ts';
 import { createAuthorizationServer } from './oauth/server.ts';
@@ -25,6 +26,7 @@ import { startRelayListener } from './relay/listener.ts';
 import { openStore } from './storage/index.ts';
 import { VERSION } from './version.ts';
 
+const settings = sharedSettings(process.env);
 const loaded = loadConfig(process.env);
 if (!loaded.ok) {
   process.stderr.write(`vaultgate: ${loaded.error.message}\n`);
@@ -178,7 +180,7 @@ const identity = createIdentity({
   clock: () => Date.now(),
   delay: (ms) => sleep(ms),
   guards,
-  passwordParameters: CURRENT_PARAMETERS,
+  shared: await createSharedAuth(store.db, config.publicUrl, settings),
   connectedClients: authorization.renderConnectedClients,
   // The console's Computers pages, and what they add to Agents and Activity
   // (ACT-5), exist only with the actions layer; without it the console

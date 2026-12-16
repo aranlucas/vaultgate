@@ -1,10 +1,8 @@
 # Single-VM installation: vaultgate behind Caddy with automatic TLS
 # (docs/spec/09-deployment.md, DEP-3). Guide: docs/guides/install-docker-compose.md
 #
-# Configuration comes from .env (copy .env.example and set VAULTGATE_DOMAIN,
-# VAULTGATE_PUBLIC_URL and VAULTGATE_BW_CLIENT_ID). Secrets are files under
-# ./secrets/, mounted at /run/secrets/<name> and referenced through the *_FILE
-# variables, so no secret value appears in an environment listing.
+# Build this fork locally. Before starting, configure Sidequest and the initial
+# bootstrap token in a protected .env file. Mount vault secrets from ./secrets/.
 #
 # The code connector's sidecar (ACT-114) is the optional `code` profile:
 #   docker compose --profile code up -d
@@ -15,7 +13,7 @@
 
 services:
   vaultgate:
-    image: ghcr.io/adamrowles1996/vaultgate:${VAULTGATE_VERSION:-latest}
+    build: .
     restart: unless-stopped
     env_file: .env
     environment:
@@ -57,7 +55,7 @@ services:
       retries: 3
 
   code:
-    image: ghcr.io/adamrowles1996/vaultgate-code:${VAULTGATE_VERSION:-latest}
+    build: ./sidecars/code
     profiles:
       - code
     restart: unless-stopped

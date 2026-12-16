@@ -10,11 +10,9 @@ import type { SessionRecord } from './sessions.ts';
 const OPERATOR: OperatorRecord = {
   id: 'op-1',
   email: 'ada@example.com',
-  passwordHash: 'scrypt$16$8$1$AA==$AA==',
   totpSecretCiphertext: undefined,
   totpLastStep: undefined,
   createdAt: 1000,
-  passwordChangedAt: 1000,
 };
 
 function session(idHash: string, operatorId = 'op-1'): SessionRecord {
@@ -64,16 +62,14 @@ describe('operators repository', () => {
     }).toThrow(/UNIQUE constraint failed/);
   });
 
-  it('ID-6 ID-10 updates the password hash, the TOTP secret and the last accepted step', () => {
+  it('ID-6 ID-10 updates the TOTP secret and the last accepted step', () => {
     const { operators } = repositories();
     operators.create(OPERATOR);
-    operators.updatePasswordHash('op-1', 'scrypt$131072$8$1$AA==$AA==', 2000);
     operators.updateTotpSecret('op-1', 'v1.iv.ct.tag');
-    operators.updateTotpLastStep('op-1', 42);
+    expect(operators.consumeTotpStep('op-1', 'v1.iv.ct.tag', 42)).toBe(true);
+    expect(operators.consumeTotpStep('op-1', 'v1.iv.ct.tag', 42)).toBe(false);
     expect(operators.findById('op-1')).toStrictEqual({
       ...OPERATOR,
-      passwordHash: 'scrypt$131072$8$1$AA==$AA==',
-      passwordChangedAt: 2000,
       totpSecretCiphertext: 'v1.iv.ct.tag',
       totpLastStep: 42,
     });
@@ -100,13 +96,14 @@ describe('recovery codes repository', () => {
 describe('bootstrap tokens repository', () => {
   it('ID-1 ID-3 honours expiry and single use', () => {
     const { bootstrapTokens } = repositories();
-    bootstrapTokens.insert('t1', 1000);
+    bootstrapTokens.replaceOutstanding('t1', 1000);
     expect(bootstrapTokens.isUsable('t1', 999)).toBe(true);
     expect(bootstrapTokens.isUsable('t1', 1000)).toBe(false);
     expect(bootstrapTokens.isUsable('t2', 0)).toBe(false);
     expect(bootstrapTokens.consume('t1', 1000)).toBe(false);
     expect(bootstrapTokens.consume('t1', 500)).toBe(true);
     expect(bootstrapTokens.consume('t1', 500)).toBe(false);
+    bootstrapTokens.replaceOutstanding('t1', 2000);
     expect(bootstrapTokens.isUsable('t1', 500)).toBe(false);
   });
 });

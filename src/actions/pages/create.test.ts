@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createPagesHarness, signedInOperator } from '../../test-support/actions-pages.ts';
-import { csrfOf, pageText, PASSWORD } from '../../test-support/identity-app.ts';
+import { csrfOf, pageText, confirmation } from '../../test-support/identity-app.ts';
 
 import type { PagesHarness } from '../../test-support/actions-pages.ts';
 
@@ -59,7 +59,7 @@ function actionsAudit(harness: PagesHarness) {
 }
 
 describe('GET /account/actions/new', () => {
-  it('ACT-2 ACT-5 offers the create form with the defaults and ceilings once the password is confirmed', async () => {
+  it('ACT-2 ACT-5 offers the create form with the defaults and ceilings once the code is confirmed', async () => {
     const harness = createPagesHarness();
     const { browser } = await signedInOperator(harness, false);
     const before = await browser.get('/account/actions/new?connector=http');
@@ -70,7 +70,7 @@ describe('GET /account/actions/new', () => {
     );
     expect(beforeMarkup).not.toContain('action="/account/actions"');
     const csrf = csrfOf(await pageText(browser, '/account'));
-    await browser.submit('/account/reauthenticate', { csrf, password: PASSWORD });
+    await browser.submit('/account/reauthenticate', { csrf, code: confirmation(browser) });
     const after = await browser.get('/account/actions/new?connector=http&item=item-login');
     const markup = await after.text();
     expect(markup).toContain('<form method="post" action="/account/actions" class="target-form">');
@@ -254,12 +254,12 @@ describe('POST /account/actions', () => {
     expect(harness.actions.engine.targets.list()).toStrictEqual([]);
   });
 
-  it('ID-15 refuses to create without a password confirmation in the last five minutes', async () => {
+  it('ID-15 refuses to create without a code confirmation in the last five minutes', async () => {
     const harness = createPagesHarness();
     const { browser, csrf } = await signedInOperator(harness, false);
     const denied = await browser.submit('/account/actions', { csrf, ...VALID });
     expect(denied.status).toBe(403);
-    await browser.submit('/account/reauthenticate', { csrf, password: PASSWORD });
+    await browser.submit('/account/reauthenticate', { csrf, code: confirmation(browser) });
     harness.identity.advance(FIVE_MINUTES + 1);
     const stale = await browser.submit('/account/actions', { csrf, ...VALID });
     expect(stale.status).toBe(403);

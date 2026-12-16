@@ -23,7 +23,10 @@ describe('migration 008: the relay node on a token (RELAY-17)', () => {
     store.exec(
       "INSERT INTO tokens (id, token_hash, kind, family_id, client_id, consent_id, scopes, resource, issued_at, expires_at) VALUES ('t1', 'h1', 'access', 'f1', 'c', 'consent', '[]', 'r', 0, 1)",
     );
-    expect(unwrapOk(migrate(store, MIGRATIONS, NOW))).toStrictEqual({ applied: [8], version: 8 });
+    expect(unwrapOk(migrate(store, MIGRATIONS, NOW))).toStrictEqual({
+      applied: [8, 9],
+      version: 9,
+    });
     const names = all(store, "SELECT name FROM pragma_table_info('tokens')", columnSchema).map(
       (row) => row.name,
     );

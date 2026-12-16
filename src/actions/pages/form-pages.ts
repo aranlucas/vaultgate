@@ -99,12 +99,12 @@ export function stepPage(frame: StepFrame, intro: string, body: Html): ConsolePa
 }
 
 /**
-ID-15: outside the window a step offers the way to confirm the password and nothing else.
+ID-15: outside the window a step offers the way to confirm the code and nothing else.
 */
 export function lockedPage(frame: StepFrame, what: string): ConsolePage {
   return stepPage(
     frame,
-    'Changes to connections need your password, confirmed in the last five minutes.',
+    'Changes to connections need your authenticator code, confirmed in the last five minutes.',
     lockedForm(frame.returnTo, what),
   );
 }

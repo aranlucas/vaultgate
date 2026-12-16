@@ -1,7 +1,7 @@
 /**
  * The console's Vault page (ID-25, VAULT-18, VAULT-19): the connection's
  * status for everyone signed in with a "Sync now" while the vault is ready,
- * the form that changes the connection only after a fresh password
+ * the form that changes the connection only after a fresh code
  * confirmation (ID-15), and whatever other layers add below. Saving is the
  * test: the backend switches to the new connection and the outcome comes
  * back here. No secret is ever drawn; the secret fields always render empty.
@@ -76,7 +76,7 @@ function statusCard(vault: VaultConnectionStatus, now: number): Html {
 }
 
 /**
-VAULT-19: a sync now, offered while the vault is ready; it needs no password confirmation.
+VAULT-19: a sync now, offered while the vault is ready; it needs no code confirmation.
 */
 function syncForm(view: VaultPageView): Html {
   return when(
@@ -136,8 +136,8 @@ function connectionCard(view: VaultPageView): Html {
       !view.isReauthenticated,
       () =>
         html`<p>
-          <a href="${unlockPath(VAULT_PATH)}">Confirm your password</a> to change the vault
-          connection.
+          <a href="${unlockPath(VAULT_PATH)}">Confirm your authenticator code</a> to change the
+          vault connection.
         </p>`,
     )}
     ${when(view.isReauthenticated, () => connectionForm(view))}

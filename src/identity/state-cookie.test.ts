@@ -10,7 +10,7 @@ const box = createSecretBox(Buffer.alloc(32, 3), STATE_COOKIE_INFO, fixedRandom(
 describe('createStateCodec', () => {
   it('ID-12 ID-18 round-trips state until it expires', () => {
     const codec = createStateCodec(box);
-    const state = { csrfToken: 'token', expiresAt: 1000, passwordVerifiedOperatorId: 'op-1' };
+    const state = { csrfToken: 'token', expiresAt: 1000, binding: 'op-1' };
     const encoded = codec.encode(state);
     expect(codec.decode(encoded, 999)).toStrictEqual(state);
     expect(codec.decode(encoded, 1000)).toBeUndefined();

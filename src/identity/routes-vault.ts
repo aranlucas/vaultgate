@@ -109,7 +109,7 @@ async function updateVault(context: IdentityContext, services: IdentityServices)
 
 /**
  * `POST /account/vault/sync` (ID-25, VAULT-19): the ID-18 checks and no
- * password confirmation, since a sync changes no setting and shows nothing
+ * code confirmation, since a sync changes no setting and shows nothing
  * new; the outcome comes back to the Vault page as a notice, or as the
  * backend's fixed reason with `503`.
  */

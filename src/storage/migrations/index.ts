@@ -6,6 +6,7 @@ import { codeConnector } from './005-code-connector.ts';
 import { readOnlyGrants } from './006-read-only-grants.ts';
 import { callerTag } from './007-caller-tag.ts';
 import { relayNode } from './008-relay-node.ts';
+import { sharedOperator } from './009-shared-operator.ts';
 
 import type { Migration } from './types.ts';
 
@@ -23,4 +24,5 @@ export const MIGRATIONS: readonly Migration[] = [
   readOnlyGrants,
   callerTag,
   relayNode,
+  sharedOperator,
 ];

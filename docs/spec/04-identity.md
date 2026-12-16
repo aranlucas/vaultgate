@@ -1,9 +1,9 @@
 # 04 Identity: operator account and sessions
 
-The operator is authenticated by vaultgate itself. v1 ships one identity
-provider, the built-in operator account (password + TOTP). The provider is
-behind an interface so a passkey provider and an upstream OIDC provider can be
-added without touching the OAuth layer (see `PLAN.md`).
+> **Fork implementation** — [Sidequest operator sign-in](../../README.md#sidequest-operator-sign-in)
+> supersedes the upstream password, email login and bootstrap requirements below.
+> Local TOTP or recovery is required after shared sign-in and again for sensitive actions.
+> The original requirement numbers remain for traceability.
 
 ## 4.1 First-run bootstrap
 

@@ -16,7 +16,6 @@ import { generateCsrfToken } from './csrf.ts';
 import { normaliseEmail } from './email.ts';
 import { renderRecoveryCodes } from './pages/recovery-codes.ts';
 import { renderSetupForm, renderSetupUnavailable } from './pages/setup.ts';
-import { checkPasswordPolicy, hashPassword } from './password.ts';
 import { randomUuid } from './primitives.ts';
 import { generateRecoveryCodes, hashRecoveryCode } from './recovery-codes.ts';
 import { describeEnrolment, generateTotpSecret, verifyTotp } from './totp.ts';
@@ -26,12 +25,13 @@ import type { Hono } from 'hono';
 
 interface SetupInput {
   readonly email: string;
-  readonly password: string;
+
   readonly totpStep: number;
 }
 
 interface SetupContext {
   readonly secret: Buffer;
+  readonly binding: string;
   readonly csrfToken: string;
 }
 
@@ -40,15 +40,11 @@ function validate(form: Form, secret: Buffer, now: number): Result<SetupInput> {
   if (!email.ok) {
     return email;
   }
-  const password = checkPasswordPolicy(field(form, 'password'));
-  if (!password.ok) {
-    return password;
-  }
   const code = field(form, 'code');
   const totpStep = verifyTotp({ secret, code, nowMs: now, lastStep: undefined });
   return totpStep === undefined
     ? fail(new Error('the authenticator code was not accepted'))
-    : ok({ email: email.value, password: password.value, totpStep });
+    : ok({ email: email.value, totpStep });
 }
 
 function setupContext(
@@ -64,9 +60,14 @@ function setupContext(
   if (denied !== undefined) {
     return denied;
   }
-  return state.setupSecret === undefined
-    ? services.guards.deny(context, 'missing enrolment state')
-    : { secret: Buffer.from(state.setupSecret, 'base64'), csrfToken: state.csrfToken };
+  if (!state.setupSecret) return services.guards.deny(context, 'missing enrolment state');
+  if (!state.binding || state.binding !== context.get('binding'))
+    return services.guards.deny(context, 'shared sign-in required');
+  return {
+    secret: Buffer.from(state.setupSecret, 'base64'),
+    csrfToken: state.csrfToken,
+    binding: state.binding,
+  };
 }
 
 /**
@@ -76,11 +77,11 @@ function createOperator(
   services: IdentityServices,
   token: string,
   input: SetupInput,
-  material: { passwordHash: string; totpCiphertext: string; recoveryCodes: readonly string[] },
+  material: { totpCiphertext: string; recoveryCodes: readonly string[] },
 ): string | undefined {
   const { database, stores, bootstrap, random, clock } = services;
   return transaction(database, () => {
-    if (!bootstrap.consumeToken(token)) {
+    if (bootstrap.hasOperator() || !bootstrap.consumeToken(token)) {
       return;
     }
     const id = randomUuid(random);
@@ -88,11 +89,9 @@ function createOperator(
     stores.operators.create({
       id,
       email: input.email,
-      passwordHash: material.passwordHash,
       totpSecretCiphertext: material.totpCiphertext,
       totpLastStep: input.totpStep,
       createdAt: now,
-      passwordChangedAt: now,
     });
     stores.recoveryCodes.replaceAll(
       id,
@@ -113,11 +112,9 @@ async function completeSetup(
   services: IdentityServices,
   { setup, input, token }: Completion,
 ): Promise<Response> {
-  const { random, passwordParameters, totpBox, guards, sessions, audit } = services;
-  const passwordHash = await hashPassword(input.password, random, passwordParameters);
+  const { random, totpBox, guards, sessions, audit } = services;
   const recoveryCodes = generateRecoveryCodes(random);
   const operatorId = createOperator(services, token, input, {
-    passwordHash,
     totpCiphertext: totpBox.seal(setup.secret),
     recoveryCodes,
   });
@@ -125,7 +122,7 @@ async function completeSetup(
     return context.html(renderSetupUnavailable(), 400);
   }
   const client = guards.clientInfo(context);
-  const started = sessions.start(operatorId, client);
+  const started = sessions.start(operatorId, client, setup.binding);
   setSessionCookie(context, services, started.id);
   clearStateCookie(context, services);
   audit.record({
@@ -151,17 +148,17 @@ export function registerSetupRoutes(
     if (bootstrap.hasOperator()) {
       return context.notFound();
     }
-    const token = context.req.query('token');
-    if (token === undefined || !bootstrap.isTokenUsable(token)) {
-      return context.html(renderSetupUnavailable());
-    }
+    const binding = context.get('binding');
+    if (!binding) return services.shared.start('/setup');
     const secret = generateTotpSecret(random);
     const csrfToken = generateCsrfToken(random);
-    setStateCookie(context, services, { csrfToken, setupSecret: secret.toString('base64') });
+    setStateCookie(context, services, {
+      csrfToken,
+      binding,
+      setupSecret: secret.toString('base64'),
+    });
     const enrolment = describeEnrolment(undefined, secret);
-    return context.html(
-      renderSetupForm({ token, csrfToken, enrolment, email: '', error: undefined }),
-    );
+    return context.html(renderSetupForm({ csrfToken, enrolment, email: '', error: undefined }));
   });
 
   app.post('/setup', async (context) => {
@@ -178,7 +175,7 @@ export function registerSetupRoutes(
     if (!input.ok) {
       const email = field(form, 'email').trim();
       const enrolment = describeEnrolment(email === '' ? undefined : email, setup.secret);
-      const view = { token, csrfToken: setup.csrfToken, enrolment, email };
+      const view = { csrfToken: setup.csrfToken, enrolment, email };
       return context.html(renderSetupForm({ ...view, error: input.error.message }), 400);
     }
     return completeSetup(context, services, { setup, input: input.value, token });

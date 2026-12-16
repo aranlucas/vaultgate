@@ -211,7 +211,7 @@ function submitRow(view: TargetFormView): Html {
  */
 export function lockedForm(returnTo: string, what: string): Html {
   return html`<section class="card narrow">
-    ${cardHead('Unlock editing first', `${what} needs your password, confirmed in the last five minutes.`)}
+    ${cardHead('Unlock editing first', `${what} needs your authenticator code, confirmed in the last five minutes.`)}
     <p>
       <a class="button primary" href="${unlockPath(returnTo)}">${icon('lock')}Unlock editing</a>
     </p>

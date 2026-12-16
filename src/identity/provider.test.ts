@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createLocalProvider, loginLocation, safeNextPath } from './provider.ts';
+import { createOidcProvider, loginLocation, safeNextPath } from './provider.ts';
 
 import type { SessionState } from './session-manager.ts';
 
@@ -24,13 +24,13 @@ describe('safeNextPath', () => {
   });
 });
 
-describe('createLocalProvider', () => {
+describe('createOidcProvider', () => {
   it('ID-21 yields the operator id for a session and a login redirect without one', async () => {
-    const provider = createLocalProvider();
+    const provider = createOidcProvider();
     const request = new Request('https://vault.example.com/oauth/authorize?client_id=a');
     const authenticated = await provider.authenticate(request, SESSION);
     const redirected = await provider.authenticate(request, undefined);
-    expect(provider.kind).toBe('local');
+    expect(provider.kind).toBe('oidc');
     expect(authenticated).toStrictEqual({ kind: 'authenticated', operatorId: 'op-1' });
     expect(redirected).toStrictEqual({
       kind: 'redirect',

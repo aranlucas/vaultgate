@@ -125,7 +125,12 @@ Reads the session cookie once per request and exposes it as `session` (ID-14).
 export function attachSession(services: IdentityServices): MiddlewareHandler<IdentityEnvironment> {
   return async (context, next) => {
     const sessionId = readCookie(context, services.cookiePolicy.sessionCookieName);
-    context.set('session', services.sessions.resolve(sessionId));
+    const binding = await services.shared.binding(context.req.raw.headers);
+    context.set('binding', binding);
+    context.set(
+      'session',
+      binding === undefined ? undefined : services.sessions.resolve(sessionId, binding),
+    );
     await next();
   };
 }

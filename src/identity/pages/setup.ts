@@ -6,12 +6,11 @@ export function renderSetupUnavailable(): string {
   return document(
     'Setup',
     html`<h2>Setup</h2>
-      <p>Open the setup link printed in the server log to create the operator account.</p>`,
+      <p>Check the setup token and try again.</p>`,
   );
 }
 
 export interface SetupFormView {
-  readonly token: string;
   readonly csrfToken: string;
   readonly enrolment: Enrolment;
   readonly email: string;
@@ -35,7 +34,8 @@ export function renderSetupForm(view: SetupFormView): string {
     html`<h2>Create the operator account</h2>
       ${errorBanner(view.error)}
       <form method="post" action="/setup">
-        ${hidden('token', view.token)} ${hidden('csrf', view.csrfToken)}
+        <label>Setup token<input name="token" type="password" autocomplete="off" required /></label>
+        ${hidden('csrf', view.csrfToken)}
         <label
           >E-mail address
           <input
@@ -46,10 +46,6 @@ export function renderSetupForm(view: SetupFormView): string {
             autocomplete="username"
             value="${view.email}"
           />
-        </label>
-        <label
-          >Password (12 to 256 characters)
-          <input name="password" type="password" required minlength="12" maxlength="256" />
         </label>
         <h3>Authenticator</h3>
         ${renderEnrolmentDetails(view.enrolment)}

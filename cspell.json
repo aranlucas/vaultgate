@@ -10,8 +10,7 @@
     "coverage/**",
     "package-lock.json",
     "LICENSE",
-    ".mise.toml",
-    "src/identity/common-passwords-data.ts"
+    ".mise.toml"
   ],
   "ignoreRegExpList": [
     "/\\b[0-9a-f]{40}\\b/g",
@@ -23,6 +22,9 @@
     "/%2F[A-Za-z]+/g"
   ],
   "words": [
+    "aranlucas",
+    "sidequest",
+    "unstub",
     "AADSTS",
     "actionlint",
     "adamrowles",
@@ -259,7 +261,6 @@
     "TOTP",
     "Tunables",
     "typname",
-    "uksouth",
     "Umbrel",
     "unconfigured",
     "undecryptable",
@@ -287,7 +288,6 @@
     "wallboard",
     "wbem",
     "WebAuthn",
-    "wontfix",
     "WRITETEXT",
     "WSMV",
     "Xero",

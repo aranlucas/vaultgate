@@ -21,6 +21,7 @@ interface PendingAuthorizationRecord {
 }
 
 export interface PendingAuthorizationsRepo {
+  bind(id: string, previous: string, binding: string): void;
   insert(record: PendingAuthorizationRecord): void;
   find(id: string): PendingAuthorizationRecord | undefined;
   delete(id: string): void;
@@ -28,6 +29,15 @@ export interface PendingAuthorizationsRepo {
 
 export function createPendingAuthorizationsRepo(database: DatabaseSync): PendingAuthorizationsRepo {
   return {
+    bind(id, previous, binding) {
+      run(
+        database,
+        'UPDATE pending_authorizations SET session_binding_hash=? WHERE id=? AND session_binding_hash=?',
+        binding,
+        id,
+        previous,
+      );
+    },
     insert(record) {
       run(
         database,

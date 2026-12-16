@@ -109,6 +109,12 @@ export function createConsentPageHandler(dependencies: AuthorizeDependencies): C
         403,
       );
     }
+    // Exchange the anonymous browser binding for this exact stepped-up session.
+    dependencies.repos.pendingAuthorizations.bind(
+      id,
+      pending.sessionBindingHash,
+      hashCredential(session.idHash),
+    );
     const { parameters } = pending;
     // OAUTH-19: the decision's 302 goes to the client, so the form may leave for that origin only.
     context.header(

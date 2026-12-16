@@ -1,6 +1,6 @@
 /**
  * The Account & security page as a response (ID-15), shared by every route
- * that shows it again: after a refused password, a rejected new password or
+ * that shows it again: after a refused code or a rejected
  * e-mail address, and on `GET /account` itself.
  */
 import { renderConsolePage } from './console-chrome.ts';

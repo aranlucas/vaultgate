@@ -7,7 +7,7 @@ import {
   csrfOf,
   type Harness,
   pageText,
-  PASSWORD,
+  confirmation,
   setUpOperator,
 } from '../test-support/identity-app.ts';
 import { captureLogger } from '../test-support/logging.ts';
@@ -46,7 +46,7 @@ function seedTrail(harness: Harness): void {
 async function confirmed(harness: Harness): Promise<{ browser: Browser; csrf: string }> {
   const { browser } = await setUpOperator(harness);
   const csrf = csrfOf(await pageText(browser, '/account'));
-  await browser.submit('/account/reauthenticate', { csrf, password: PASSWORD });
+  await browser.submit('/account/reauthenticate', { csrf, code: confirmation(browser) });
   return { browser, csrf };
 }
 
@@ -56,10 +56,10 @@ describe('GET /account/activity audit log section', () => {
     const { browser } = await setUpOperator(harness);
     const before = await pageText(browser, '/account/activity');
     const csrf = csrfOf(before);
-    await browser.submit('/account/reauthenticate', { csrf, password: PASSWORD });
+    await browser.submit('/account/reauthenticate', { csrf, code: confirmation(browser) });
     const after = await pageText(browser, '/account/activity');
     expect(before).toContain(
-      'href="/account/unlock?next=%2Faccount%2Factivity">Confirm your password</a>',
+      'href="/account/unlock?next=%2Faccount%2Factivity">Confirm your authenticator code</a>',
     );
     expect(before).not.toContain('action="/account/audit/export"');
     expect(after).toContain('action="/account/audit/export"');

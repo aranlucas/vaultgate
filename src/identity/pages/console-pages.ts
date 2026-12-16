@@ -1,7 +1,7 @@
 /**
  * Identity's other console pages (ID-19): Agents (the clients connected over
  * OAuth, OAUTH-30), Activity (the audit export, OPS-5) and the page that
- * confirms the password before a change (ID-15). The sections other layers
+ * confirms the code before a change (ID-15). The sections other layers
  * add (ACT-5) arrive already drawn; these pages only place them.
  */
 import { reauthenticateForm } from './account.ts';
@@ -68,23 +68,24 @@ export function activityPage(view: SectionsView): ConsolePage {
 export interface UnlockView {
   readonly csrfToken: string;
   /**
-  Where the operator returns once the password is confirmed; already checked to be a path here.
+  Where the operator returns once the code is confirmed; already checked to be a path here.
   */
   readonly next: string;
   readonly error: string | undefined;
 }
 
 /**
-ID-15: confirm the password, then carry on where "Unlock editing" was pressed.
+ID-15: confirm the code, then carry on where "Unlock editing" was pressed.
 */
 export function unlockPage(view: UnlockView): ConsolePage {
   const body = html`${pageHead(
       'Unlock editing',
-      'Confirm your password to make changes for the next five minutes. Nothing else changes.',
+      'Confirm your authenticator code to make changes for the next five minutes. Nothing else changes.',
     )}
     ${errorBanner(view.error)}
     <section class="card narrow">
-      ${cardHead('Confirm your password')} ${reauthenticateForm(view.csrfToken, view.next)}
+      ${cardHead('Confirm your authenticator code')}
+      ${reauthenticateForm(view.csrfToken, view.next)}
     </section>`;
   return {
     title: 'Unlock editing',

@@ -7,11 +7,10 @@ type AuthOutcome =
 /**
  * Spec §4.7. The OAuth authorize flow calls `authenticate` with whatever
  * session the cookie resolved to and acts only on the outcome (ID-21). The
- * local provider answers synchronously; a promise is accepted so an OIDC or
- * passkey provider can implement the same contract.
+ * session already requires both Sidequest and local step-up.
  */
 export interface IdentityProvider {
-  readonly kind: 'local' | 'oidc' | 'passkey';
+  readonly kind: 'oidc';
   authenticate(
     request: Request,
     session: SessionState | undefined,
@@ -34,9 +33,9 @@ export function loginLocation(request: Request): string {
   return `/login?next=${encodeURIComponent(next)}`;
 }
 
-export function createLocalProvider(): IdentityProvider {
+export function createOidcProvider(): IdentityProvider {
   return {
-    kind: 'local',
+    kind: 'oidc',
     authenticate: (request, session) =>
       session === undefined
         ? { kind: 'redirect', location: loginLocation(request) }

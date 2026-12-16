@@ -6,7 +6,7 @@ import {
   enrolmentKeyOf,
   type Harness,
   pageText,
-  PASSWORD,
+  confirmation,
   recoveryCodesOf,
   setUpOperator,
   signIn,
@@ -27,9 +27,9 @@ function removeOperatorKeepingSessions(harness: Harness): void {
   harness.database.exec('PRAGMA foreign_keys = ON');
 }
 
-async function reauthenticate(browser: Browser, password = PASSWORD): Promise<Response> {
+async function reauthenticate(browser: Browser, code = confirmation(browser)): Promise<Response> {
   const csrf = csrfOf(await pageText(browser, '/account'));
-  return browser.submit('/account/reauthenticate', { csrf, password });
+  return browser.submit('/account/reauthenticate', { csrf, code });
 }
 
 async function confirmedBrowser(
@@ -64,7 +64,7 @@ describe('GET /account', () => {
     expect(markup.match(/>This one</g)).toHaveLength(1);
     expect(markup).toContain('action="/account/reauthenticate"');
     expect(markup).toContain('<input type="hidden" name="next" value="/account" />');
-    expect(markup).not.toContain('action="/account/password"');
+    expect(markup).not.toContain('action="/account/totp/rotate"');
     expect(markup).not.toContain('class="notice"');
     expect(markup).toContain('<td data-label="Address">unknown</td>');
     for (const heading of ['Started', 'Last seen', 'Browser']) {
@@ -86,21 +86,21 @@ describe('GET /account', () => {
 });
 
 describe('POST /account/reauthenticate', () => {
-  it('ID-15 opens the sensitive actions for five minutes after the password is confirmed', async () => {
+  it('ID-15 opens the sensitive actions for five minutes after the code is confirmed', async () => {
     const harness = createHarness();
     const { browser } = await setUpOperator(harness);
-    const wrong = await reauthenticate(browser, 'not the password');
+    const wrong = await reauthenticate(browser, 'invalid');
     const right = await reauthenticate(browser);
     const open = await pageText(browser, '/account?notice=reauthenticated');
     harness.advance(5 * 60_000);
     const closed = await pageText(browser, '/account');
     expect(wrong.status).toBe(401);
-    expect(await wrong.text()).toContain('That password was not recognised.');
+    expect(await wrong.text()).toContain('That code was not recognised.');
     expect(right.status).toBe(303);
     expect(right.headers.get('location')).toBe('/account?notice=reauthenticated');
-    expect(open).toContain('Password confirmed.');
-    expect(open).toContain('action="/account/password"');
-    expect(closed).not.toContain('action="/account/password"');
+    expect(open).toContain('Code confirmed.');
+    expect(open).toContain('action="/account/totp/rotate"');
+    expect(closed).not.toContain('action="/account/totp/rotate"');
     expect(harness.delays).toStrictEqual([0, 0]);
     expect(harness.audits.map((event) => event.action)).toStrictEqual([
       'operator.created',
@@ -114,14 +114,17 @@ describe('POST /account/reauthenticate', () => {
     const { browser } = await setUpOperator(harness);
     const anonymous = await harness
       .browser()
-      .submit('/account/reauthenticate', { password: PASSWORD });
+      .submit('/account/reauthenticate', { code: confirmation(browser) });
     const stale = await browser.submit('/account/reauthenticate', {
       csrf: 'nope',
-      password: PASSWORD,
+      code: confirmation(browser),
     });
     const csrf = csrfOf(await pageText(browser, '/account'));
     removeOperatorKeepingSessions(harness);
-    const gone = await browser.submit('/account/reauthenticate', { csrf, password: PASSWORD });
+    const gone = await browser.submit('/account/reauthenticate', {
+      csrf,
+      code: confirmation(browser),
+    });
     expect([anonymous.status, stale.status, gone.status]).toStrictEqual([403, 403, 403]);
     expect(harness.audits.map((event) => event.details?.['reason'])).toStrictEqual([
       undefined,
@@ -151,7 +154,7 @@ describe('re-authentication gate', () => {
     expect(multibyte).toHaveLength(csrf.length);
     const response = await browser.submit('/account/reauthenticate', {
       csrf: multibyte,
-      password: PASSWORD,
+      code: confirmation(browser),
     });
     expect(response.status).toBe(403);
     expect(harness.audits.at(-1)?.details?.['reason']).toBe('missing or stale synchroniser token');
@@ -160,46 +163,10 @@ describe('re-authentication gate', () => {
   it('ID-15 ID-18 refuses every sensitive action without a session', async () => {
     const harness = createHarness();
     const browser = harness.browser();
-    const password = await browser.submit('/account/password', { password: PASSWORD });
+    const password = await browser.submit('/account/password', { code: confirmation(browser) });
     const totp = await browser.submit('/account/totp/rotate', {});
     const codes = await browser.submit('/account/recovery-codes', {});
-    expect([password.status, totp.status, codes.status]).toStrictEqual([403, 403, 403]);
-  });
-});
-
-describe('POST /account/password', () => {
-  it('ID-15 needs a fresh re-authentication', async () => {
-    const harness = createHarness();
-    const { browser } = await setUpOperator(harness);
-    const csrf = csrfOf(await pageText(browser, '/account'));
-    const response = await browser.submit('/account/password', {
-      csrf,
-      password: 'a brand new passphrase',
-    });
-    expect(response.status).toBe(403);
-    expect(harness.audits.at(-1)?.details?.['reason']).toBe('re-authentication required');
-  });
-
-  it('ID-5 ID-15 applies the policy, then changes the password and ends every other session', async () => {
-    const harness = createHarness();
-    const { browser, csrf, key } = await confirmedBrowser(harness);
-    harness.advance(60_000);
-    const other = await signIn(harness, totpFor(key, harness.now()));
-    const weak = await browser.submit('/account/password', { csrf, password: 'short' });
-    const changed = await browser.submit('/account/password', {
-      csrf,
-      password: 'a brand new passphrase',
-    });
-    const otherAfter = await other.get('/account');
-    const selfAfter = await browser.get('/account?notice=password-changed');
-    expect(weak.status).toBe(400);
-    expect(await weak.text()).toContain('use at least 12 characters');
-    expect(changed.status).toBe(303);
-    expect(otherAfter.status).toBe(303);
-    expect(selfAfter.status).toBe(200);
-    expect(await selfAfter.text()).toContain('Password changed.');
-    expect(harness.stores.operators.findAny()?.passwordChangedAt).toBe(harness.now());
-    expect(harness.audits.at(-1)?.action).toBe('password.changed');
+    expect([password.status, totp.status, codes.status]).toStrictEqual([404, 403, 403]);
   });
 });
 

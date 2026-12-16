@@ -81,9 +81,9 @@ it. **Edit** opens the form on a page of its own, where **Choose another item** 
 search.
 
 Every change (create, edit, enable, disable, delete, grant, remove a grant, close sessions) needs
-a fresh password confirmation, which lasts five minutes as for every other sensitive action; the
+a fresh authenticator or recovery code confirmation, which lasts five minutes as for every other sensitive action; the
 top bar shows how long is left. Until then the pages show the connection, and each form gives way
-to **Unlock editing**, which asks for your password and brings you back to the same page.
+to **Unlock editing**, which asks for your authenticator code and brings you back to the same page.
 
 A target whose stored documents no longer pass validation (for example after an upgrade that
 tightened a rule) is marked `target_invalid` with the reason, refuses every call, and can be
@@ -107,11 +107,11 @@ save runs and saves nothing. It resolves each host and applies the private-range
 vault item and each field the mapping names, and applies the connector's rules, then shows the
 result above the form. You see the address each host would be pinned to, or why it is refused,
 the item's name, each mapped field (a secret one sealed, by name only) and anything else a save
-would refuse. Problems are also shown against their fields. It needs the same password
+would refuse. Problems are also shown against their fields. It needs the same code
 confirmation as a save and records nothing in the audit log.
 
 **Check now** on a connection's page runs the same checks on what is saved, at any time and
-without the password confirmation. A DNS record that moved, or a vault item that lost a field
+without the code confirmation. A DNS record that moved, or a vault item that lost a field
 since the connection was saved, shows up there before an agent's call fails on it. Neither check
 connects to the destination or reads a secret.
 
@@ -899,7 +899,7 @@ remove a grant, which also closes that client's sessions on the target.
 
 The **Agents** page shows every grant at once under **Who can use what**: one row per connection,
 one column per connected agent, and a filled square where the agent may use the connection. Once
-your password is confirmed, each square is a button that grants or removes that one grant, with
+your authenticator code is confirmed, each square is a button that grants or removes that one grant, with
 exactly the checks and the audit event of the connection's own page, and brings you back to the
 matrix. Each agent's card above it names the connections it may use, linking to them.
 

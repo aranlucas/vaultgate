@@ -78,6 +78,16 @@ function codeOf(response: Exchange): string {
 const APPROVE_ALL = { decision: 'approve', 'scope:vault:read': 'on', 'scope:vault:reveal': 'on' };
 
 describe('POST /oauth/authorize', () => {
+  it('OAUTH-19 rejects another operator even with their valid synchroniser token', async () => {
+    const parked = await park();
+    const other = parked.harness.signIn('other');
+    const result = await decide(
+      parked,
+      { ...APPROVE_ALL, csrf: other.session.csrfToken },
+      other.headers,
+    );
+    expect(result.status).toBe(403);
+  });
   it('OAUTH-19 approval issues a single-use code bound to the request and redirects with code, state and iss', async () => {
     const parked = await park();
     const response = await decide(parked, APPROVE_ALL);

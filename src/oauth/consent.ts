@@ -3,7 +3,6 @@ import { transaction } from '../storage/query.ts';
 import {
   type AuthorizeDependencies,
   errorPage,
-  isBoundToBrowser,
   livePending,
   rateLimitKey,
   redirectToClient,
@@ -173,7 +172,7 @@ async function readDecision(
       400,
     );
   }
-  return isBoundToBrowser(context, dependencies, session, pending)
+  return pending.sessionBindingHash === hashCredential(session.idHash)
     ? { pending, session, form: form.value }
     : errorPage(
         context,

@@ -5,7 +5,7 @@ import {
   compact,
   csrfOf,
   pageText,
-  PASSWORD,
+  confirmation,
   setUpOperator,
   signIn,
   totpFor,
@@ -28,7 +28,7 @@ const REVOKE_PATH = '/oauth/consents/consent-1/revoke';
 const CONFIRMED = { csrfToken: 'csrf', isReauthenticated: true };
 const UNCONFIRMED = { csrfToken: 'csrf', isReauthenticated: false };
 const REAUTHENTICATION_LINK =
-  '<a href="/account/unlock?next=%2Faccount%2Fagents">confirm your password</a>';
+  '<a href="/account/unlock?next=%2Faccount%2Fagents">confirm your authenticator code</a>';
 const DISCONNECT_BUTTON = '<button type="submit" class="danger small">Disconnect</button>';
 
 const UNNAMED: ConnectedClient = {
@@ -93,7 +93,7 @@ describe('renderConnectedClients', () => {
     for (const view of [CONFIRMED, UNCONFIRMED]) {
       const markup = renderConnectedClients([], view).markup;
       expect(markup).toContain('No clients are connected.');
-      expect(markup).not.toContain('confirm your password');
+      expect(markup).not.toContain('confirm your authenticator code');
     }
   });
 
@@ -125,7 +125,7 @@ describe('renderConnectedClients', () => {
     expect(withoutTargets).not.toContain('<em>');
   });
 
-  it('ID-15 lists the clients without Disconnect forms and links to the re-authentication form until the password is confirmed', () => {
+  it('ID-15 lists the clients without Disconnect forms and links to the re-authentication form until the code is confirmed', () => {
     const markup = compact(renderConnectedClients([UNNAMED], UNCONFIRMED).markup);
     expect(markup).toContain('<h3>vg_c_unnamed</h3>');
     expect(markup).not.toContain('<form');
@@ -259,7 +259,7 @@ describe('the Agents page', () => {
     const refused = await browser.submit(REVOKE_PATH, { csrf });
     const confirmed = await browser.submit('/account/reauthenticate', {
       csrf,
-      password: PASSWORD,
+      code: confirmation(setup.browser),
       next: '/account/agents',
     });
     const during = await pageText(browser, '/account/agents');
