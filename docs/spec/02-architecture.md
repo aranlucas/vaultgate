@@ -35,7 +35,7 @@
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
 | HTTP application     | Hono app: routing, security headers, request ids, error masking, rate limiting                                                  | `src/http/`                    |
 | Authorization server | Metadata documents, client resolution (CIMD, DCR, pre-registered), authorize, token, refresh, revoke                            | `src/oauth/`                   |
-| Identity             | Bootstrap, operator credentials (scrypt), TOTP, recovery codes, sessions, CSRF                                                  | `src/identity/`                |
+| Identity             | Bootstrap, Sidequest sign-in, TOTP, recovery codes, sessions, CSRF                                                              | `src/identity/`                |
 | MCP resource server  | Bearer verification, `WWW-Authenticate` challenges, scope gates, tool registry, Streamable HTTP                                 | `src/mcp/`                     |
 | Vault backend        | `bw serve` lifecycle, unlock, sync, typed client for the Vault Management API, error mapping                                    | `src/bitwarden/`               |
 | Store                | SQLite connection, migrations, repositories, retention jobs                                                                     | `src/storage/`                 |
@@ -87,7 +87,7 @@
 
 1. Validate configuration; exit non-zero with a readable list of issues on failure.
 2. Open SQLite, run pending migrations inside a transaction.
-3. If no operator exists, generate a bootstrap token, log the `/setup?token=…` URL once.
+3. If no operator exists, hash the configured bootstrap token and log only the setup path.
 4. Spawn `bw serve` on loopback with a random free port; log in with the API key if needed;
    unlock with the master password; run an initial sync. Readiness stays `503` until unlocked.
 5. Start the HTTP listener. Register `SIGTERM`/`SIGINT` handlers that stop accepting requests,
@@ -109,7 +109,7 @@ src/
   vault/                  the VaultClient and VaultConnection interfaces the features depend on
   http/                   app factory, middleware, error mapping, rate limiting
   oauth/                  metadata, clients (cimd, dcr, preregistered), authorize, token, revoke, scopes
-  identity/               bootstrap, password (scrypt), totp, recovery codes, sessions, csrf, pages
+  identity/               bootstrap, Sidequest, totp, recovery codes, sessions, csrf, pages
   mcp/                    bearer verifier, server factory, tool registry, tool contracts
   actions/                targets, grants, policy, scrubbing, limits, the engine and connectors/ (spec 13; ACT-70 layer)
   bitwarden/              serve-process (spawn boundary), vault-client, types, error mapping

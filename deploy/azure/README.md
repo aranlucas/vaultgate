@@ -1,10 +1,7 @@
 # vaultgate on Azure Container Apps
 
-One click (or one command) provisions everything vaultgate needs on Azure and
-starts it from the public image `ghcr.io/adamrowles1996/vaultgate`. The
-template is `mainTemplate.json`; the resources are split by concern into
-linked templates under `modules/` and the portal form is
-`createUiDefinition.json`. Specification: [`docs/spec/09-deployment.md`](../../docs/spec/09-deployment.md) §9.3.
+The supplied templates target upstream images and omit Sidequest settings. **Do not deploy
+them unchanged.** For a ready-to-build installation use [Compose](../../docs/guides/install-docker-compose.md).
 
 ## What gets created
 
@@ -22,39 +19,13 @@ Secrets never appear as plain environment values: the Container App holds Key
 Vault references and Azure injects the values at start-up. Redeploying the
 template with the same parameters is idempotent.
 
-## Deploy from the portal
+## Adapt the templates before deployment
 
-[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fadamrowles1996%2Fvaultgate%2Fmain%2Fdeploy%2Fazure%2FmainTemplate.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2Fadamrowles1996%2Fvaultgate%2Fmain%2Fdeploy%2Fazure%2FcreateUiDefinition.json)
-
-You need a Bitwarden **personal API key** (Settings → Security → Keys →
-View API key) and your master password. The form asks for a name, a region,
-the credentials, and optionally an image tag, a Bitwarden server, a custom
-public URL and the write scope switch. Leave the secret key empty to have one
-generated; read the note on rotation below either way.
-
-## Deploy from the command line
-
-The main template links its modules by relative path, so deploy it from a
-URI (a local `--template-file` cannot resolve `relativePath` links):
-
-```sh
-az group create --name rg-vaultgate --location uksouth
-az deployment group create \
-  --resource-group rg-vaultgate \
-  --template-uri https://raw.githubusercontent.com/adamrowles1996/vaultgate/main/deploy/azure/mainTemplate.json \
-  --parameters name=vaultgate imageTag=latest \
-  --parameters bwClientId='user.…' bwClientSecret='…' bwPassword='…' \
-  --parameters secretKey="$(openssl rand -base64 32)"
-```
-
-Or copy [`mainTemplate.parameters.json`](mainTemplate.parameters.json),
-replace the placeholders, and pass `--parameters @your.parameters.json`.
-Every secret is a `securestring` and is stored only in Key Vault. To preview
-changes before applying them use `az deployment group what-if` with the same
-arguments.
-
-Pin `imageTag` to a release (`1.2.3`) for production; `latest` follows the
-newest release.
+Build the app and optional code sidecar from the same reviewed fork revision. Publish them
+to a registry accessible to the Container Apps environment and replace both upstream image
+references in the modules. Pin the builds. Add the [Sidequest settings](../../README.md#sidequest-operator-sign-in)
+before creating the first revision. Use Key Vault references for secrets. Host the adapted
+`mainTemplate.json` and its linked `modules/` together so relative links resolve.
 
 ## First run: create the operator account
 

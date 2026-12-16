@@ -1,15 +1,14 @@
 # 09 Deployment
 
-Three supported ways to run vaultgate, all producing the same process with the
-same configuration surface. TLS termination is always in front of vaultgate
+Follow the fork installation guides for [Compose](../guides/install-docker-compose.md) or
+[Linux](../guides/install-linux.md). [Azure](../../deploy/azure/README.md) requires template changes.
+TLS termination is always in front of vaultgate
 (reverse proxy or platform ingress); vaultgate itself speaks plain HTTP on a
 private interface.
 
 ## 9.1 Container image (primary)
 
-- **DEP-1** `ghcr.io/adamrowles1996/vaultgate:<semver>` and `:latest`, built by the release
-  workflow for `linux/amd64` and `linux/arm64`, signed with Sigstore cosign (keyless), with an SPDX
-  SBOM attached and a provenance attestation.
+- **DEP-1** Build the image from this fork. Upstream release images lack Sidequest.
 - **DEP-2** Base image `node:26-bookworm-slim` pinned by digest (Debian rather than Alpine: the
   Bitwarden CLI binary is linked against glibc); the CLI is installed from the official GitHub
   release zip pinned by version and SHA-256 for each architecture in the Dockerfile. Multi-stage:
@@ -19,13 +18,12 @@ private interface.
   `ENTRYPOINT ["node","dist/main.js"]`. The image writes only under `/data` and `/tmp`, so the
   deployment runs it with a read-only root filesystem (`read_only: true` in Compose).
 - **DEP-3** `docker-compose.yml` runs vaultgate plus Caddy for automatic TLS, with an `.env`
-  driven configuration and secrets mounted as files. `docker compose up -d` from a clone is a
-  complete installation for a single VM.
+  driven configuration. Set the Sidequest settings and initial bootstrap token and mount
+  the vault secrets before running `docker compose up --build -d`.
 
 ## 9.2 Bare Linux (`install.sh`)
 
-- **DEP-4** `curl -fsSL https://raw.githubusercontent.com/adamrowles1996/vaultgate/main/install.sh | sudo bash`
-  is supported but the script is written to be read first: it prints every step, verifies the
+- **DEP-4** Use `install.sh` from a Sidequest-enabled fork release. The installer verifies the
   release tarball checksum, creates a system user, installs to `/opt/vaultgate`, writes
   `/etc/vaultgate/vaultgate.env` (root, mode 0600, inside `/etc/vaultgate` at 0750
   `root:vaultgate`), creates `/etc/vaultgate/secrets` (0700 `vaultgate:vaultgate`) for the

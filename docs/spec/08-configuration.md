@@ -1,7 +1,9 @@
 # 08 Configuration
 
-All configuration is environment variables, validated once at start-up by a
-zod schema in `src/config/`. Any `*_FILE` variant reads the value from a
+Set the [Sidequest client and operator settings](../../README.md#sidequest-operator-sign-in)
+before startup. The identity module reads these four variables directly from the environment.
+Register the public HTTPS origin with the path `/api/auth/callback/sidequest`.
+Other settings are validated by `src/config/`. Any `*_FILE` variant reads the value from a
 file (Docker/Kubernetes secrets convention) and takes precedence over the
 plain variable. Invalid configuration exits with status 1 and a list of every
 problem, not just the first.
@@ -26,7 +28,11 @@ problem, not just the first.
 | `VAULTGATE_BW_SYNC_INTERVAL`          | no              | `15m`                                | Vault sync period (`30s`, `5m`, `1h`). Minimum `1m`.                                                                                                                                               |
 | `VAULTGATE_ENABLE_WRITE_SCOPE`        | no              | `false`                              | Allow clients to request `vault:write`.                                                                                                                                                            |
 | `VAULTGATE_OAUTH_CLIENTS`             | no              | `[]`                                 | JSON array of pre-registered public clients: `[{"client_id":"…","client_name":"…","redirect_uris":["…"]}]`.                                                                                        |
-| `VAULTGATE_BOOTSTRAP_TOKEN`           | no              | (generated)                          | Preset first-run token for automated installs. Ignored once an operator exists.                                                                                                                    |
+| `BETTER_AUTH_CLIENT_ID`               | yes             |                                      | Confidential Sidequest web client ID.                                                                                                                                                              |
+| `BETTER_AUTH_CLIENT_SECRET`           | yes             |                                      | Sidequest client secret.                                                                                                                                                                           |
+| `BETTER_AUTH_SECRET`                  | yes             |                                      | Independent random session secret of at least 32 characters.                                                                                                                                       |
+| `VAULTGATE_OPERATOR_SUB`              | yes             |                                      | One allowed Sidequest subject, pinned on first start.                                                                                                                                              |
+| `VAULTGATE_BOOTSTRAP_TOKEN`           | first enrolment |                                      | Set a random 32-byte token encoded as hex before first start. Ignored once an operator exists.                                                                                                     |
 | `VAULTGATE_ACCESS_TOKEN_TTL`          | no              | `1h`                                 | Access token lifetime. Range `5m`–`24h`.                                                                                                                                                           |
 | `VAULTGATE_REFRESH_TOKEN_TTL`         | no              | `30d`                                | Refresh token absolute lifetime. Range `1h`–`365d`.                                                                                                                                                |
 | `VAULTGATE_SESSION_TTL`               | no              | `12h`                                | Operator session absolute lifetime.                                                                                                                                                                |
@@ -52,7 +58,7 @@ problem, not just the first.
 
 ¹ At least one of `VAULTGATE_RELAY_COLLECTIONS` and `VAULTGATE_RELAY_ITEMS` when `VAULTGATE_RELAY_LISTEN` is set, unless `VAULTGATE_RELAY_ALL_ITEMS` is true.
 
-- **CFG-1** Every secret-bearing variable (`*_PASSWORD`, `*_SECRET`, `*_KEY`, `*_TOKEN`) has a
+- **CFG-1** Each secret-bearing `VAULTGATE_*` variable (`*_PASSWORD`, `*_SECRET`, `*_KEY`, `*_TOKEN`) has a
   `_FILE` variant. The file must be readable only by the service user; a world-readable secret
   file is a start-up warning. An empty file means unset, as an empty variable does.
 - **CFG-2** Durations accept `<number><s|m|h|d>`; anything else is a validation error.

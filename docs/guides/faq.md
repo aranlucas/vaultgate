@@ -109,8 +109,9 @@ providers' published IP ranges is possible but is your firewall's job, not vault
 
 Sign in through Sidequest with one recovery code and use a second unused code on
 **Account & security**, and set up a new authenticator; then generate new recovery codes. If you have
-no recovery codes either, there is no reset: Sidequest alone does not sign you in. Stop the
-service, move the database aside and start again to get a fresh setup form with a new bootstrap token; every agent will
+fewer than two unused codes and cannot sign in, restore a usable backup if possible.
+Fresh enrolment requires an empty database and an explicitly configured
+`VAULTGATE_BOOTSTRAP_TOKEN`. All agents will
 need to be connected again ([Backup and restore](backup-and-restore.md#if-the-database-is-lost)).
 
 ## How long does an agent stay connected?

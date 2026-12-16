@@ -13,24 +13,18 @@ Read [`install.sh`](../../install.sh) before running it. It prints every step.
 
 ## 1. Run the installer
 
-Download the script, read it, then run it:
+Use only a [release of this fork](https://github.com/aranlucas/vaultgate/releases) that includes
+Sidequest, the Linux tarball and its matching checksum. Until one is published, use
+[Docker Compose](install-docker-compose.md). The upstream installer and archive lack Sidequest.
+
+Set `VERSION` to the verified release number without the leading `v`. Read the matching
+script and install that version.
 
 ```bash
-curl -fsSLo install.sh https://raw.githubusercontent.com/adamrowles1996/vaultgate/main/install.sh
+curl -fsSLo install.sh "https://raw.githubusercontent.com/aranlucas/vaultgate/v${VERSION:?}/install.sh"
 less install.sh
-sudo bash install.sh
+sudo bash install.sh --version "$VERSION"
 ```
-
-The piped one-liner does the same in one step, once you trust the script:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/adamrowles1996/vaultgate/main/install.sh | sudo bash
-```
-
-Add `--version 0.1.0` after `install.sh` (or `-s -- --version 0.1.0` after `bash` in the piped
-form) to pick a release; the default is the latest. The script downloads `vaultgate-<version>.tgz`
-and `vaultgate-<version>.tgz.sha256` from the GitHub release and verifies the tarball before
-unpacking it.
 
 ## 2. Configure
 
@@ -38,11 +32,22 @@ unpacking it.
 sudoedit /etc/vaultgate/vaultgate.env
 ```
 
-Set `VAULTGATE_PUBLIC_URL` and the three `VAULTGATE_BW_*` values (master password and personal
-API key). `VAULTGATE_SECRET_KEY` is already generated; back it up together with
+Before first start, [register a confidential Sidequest web client](../../README.md#sidequest-operator-sign-in).
+Use a non-loopback HTTPS origin for `VAULTGATE_PUBLIC_URL`. Register that origin followed by
+`/api/auth/callback/sidequest` as the exact callback, for example
+`https://vault.example.com/api/auth/callback/sidequest`. Set these values in `/etc/vaultgate/vaultgate.env`.
+
+- Set `BETTER_AUTH_CLIENT_ID` and `BETTER_AUTH_CLIENT_SECRET` from the registration.
+- Generate an independent random session secret of at least 32 characters for `BETTER_AUTH_SECRET`.
+- Set `VAULTGATE_OPERATOR_SUB` to the single allowed Sidequest user ID (`sub`). Verify it
+  before starting because the database pins it.
+- For a new installation, set `VAULTGATE_BOOTSTRAP_TOKEN` to 32 random bytes encoded as hex.
+  Keep a secure copy for enrolment. The service will not generate or log the token.
+
+`VAULTGATE_SECRET_KEY` is already generated; back it up together with
 `/var/lib/vaultgate`. The full reference is [spec 08](../spec/08-configuration.md).
 
-To keep the secrets out of the environment file, write each one to `/etc/vaultgate/secrets/` and
+To keep Bitwarden secrets out of the environment file, write each one to `/etc/vaultgate/secrets/` and
 point the matching `<NAME>_FILE` variable at it. The service reads those files as the `vaultgate`
 user (not as root), so each file must belong to that user and to nobody else; `install` sets the
 owner and mode in one step and reads the value from standard input, so it never lands in your
@@ -79,7 +84,11 @@ sudo systemctl start vaultgate
 sudo journalctl -u vaultgate -n 50
 ```
 
-The log contains the first-run bootstrap URL; open it to create the operator account.
+Within 30 minutes, open `/setup` on the public origin and sign in through Sidequest.
+Enter the bootstrap token, contact address and a code from the new authenticator.
+Save the recovery codes outside the vault and remove `VAULTGATE_BOOTSTRAP_TOKEN`
+from `/etc/vaultgate/vaultgate.env`. See [First run](first-run.md) for the full enrolment steps.
+Run `sudo systemctl restart vaultgate` to clear the token from the service environment.
 
 ## 5. The code search sidecar (optional)
 
@@ -87,7 +96,7 @@ The [code connector](code-search.md) (Semble code search over GitHub repositorie
 sidecar. Add `--with-code-sidecar` to the installer:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/adamrowles1996/vaultgate/main/install.sh | sudo bash -s -- --with-code-sidecar
+sudo bash install.sh --version "$VERSION" --with-code-sidecar
 ```
 
 It downloads `vaultgate-code-<version>.tgz` from the same release and verifies it against its
@@ -147,7 +156,7 @@ With `--with-code-sidecar`:
 
 ## Upgrading and rolling back
 
-Re-run the installer, with or without `--version`. The configuration file and the secrets
+Repeat step 1 with the next verified fork release. The configuration file and the secrets
 directory are kept, `current` moves to the new release and the service restarts. To roll back within a major version:
 `sudo ln -sfn /opt/vaultgate/<previous> /opt/vaultgate/current && sudo systemctl restart vaultgate`.
 Database migrations are forward-only, so a major version cannot be rolled back this way.

@@ -2,15 +2,15 @@
 
 ## Assets
 
-| Asset                                   | Impact if compromised                                                                                                                                                                                         |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bitwarden master password and API key   | Total vault compromise. Held in vaultgate process memory and, once saved on the console's Vault page, as AES-256-GCM ciphertext in `vault_settings` under keys derived from `VAULTGATE_SECRET_KEY` (STORE-9). |
-| Unlocked `bw serve` session             | Total vault read/write from the host. Loopback only.                                                                                                                                                          |
-| Access and refresh tokens               | Scoped vault access for their lifetime. Opaque, hashed, revocable.                                                                                                                                            |
-| Operator password, TOTP secret, session | Ability to approve new agents. Hashed / encrypted / hashed.                                                                                                                                                   |
-| `VAULTGATE_SECRET_KEY`                  | Decrypts the stored TOTP secret and the stored vault credentials. No vault access by itself; with the database it yields the master password and API key.                                                     |
-| Audit log                               | Forensic integrity.                                                                                                                                                                                           |
-| Vault contents in transit               | Leak to an agent beyond its scope.                                                                                                                                                                            |
+| Asset                                  | Impact if compromised                                                                                                                                                                                         |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bitwarden master password and API key  | Total vault compromise. Held in vaultgate process memory and, once saved on the console's Vault page, as AES-256-GCM ciphertext in `vault_settings` under keys derived from `VAULTGATE_SECRET_KEY` (STORE-9). |
+| Unlocked `bw serve` session            | Total vault read/write from the host. Loopback only.                                                                                                                                                          |
+| Access and refresh tokens              | Scoped vault access for their lifetime. Opaque, hashed, revocable.                                                                                                                                            |
+| Sidequest identity, TOTP seed, session | Ability to approve new agents. Pinned subject, encrypted seed and session credentials.                                                                                                                        |
+| `VAULTGATE_SECRET_KEY`                 | Decrypts the stored TOTP secret and the stored vault credentials. No vault access by itself; with the database it yields the master password and API key.                                                     |
+| Audit log                              | Forensic integrity.                                                                                                                                                                                           |
+| Vault contents in transit              | Leak to an agent beyond its scope.                                                                                                                                                                            |
 
 Planned with the actions layer (spec 13, 14; ADR 0007):
 
@@ -64,7 +64,7 @@ Planned with the actions layer:
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Prompt-injected agent with grants** | A granted agent steered by content it read (a web page, a ticket, a query result) into using a target for the attacker's ends. Holds every capability the grant allows.                      |
 | **Hostile destination**               | A site, API or host the operator configured that has since been compromised: returns content crafted to inject the agent, echoes credentials, or attacks the browser.                        |
-| **Compromised operator session**      | Holds an operator cookie (not the password) and tries to create or widen a target.                                                                                                           |
+| **Compromised operator session**      | Holds an operator cookie without a fresh code and tries to create or widen a target.                                                                                                         |
 | **On-path attacker to a destination** | Sits between vaultgate and an action destination: reads, drops and rewrites what crosses, and terminates TLS in front of the destination where the deployment's trust configuration lets it. |
 
 With the credential relay:
@@ -87,7 +87,7 @@ With the credential relay:
 | T6  | SSRF via CIMD `client_id` URL                                                   | HTTPS only, DNS pre-resolution against private ranges with the connection pinned to the validated address (no second resolution, so DNS rebinding gains nothing), redirect cap, timeout, size cap (OAUTH-8)  |
 | T7  | Localhost impersonation in CIMD                                                 | Consent shows redirect host with an explicit warning (OAUTH-13)                                                                                                                                              |
 | T8  | Consent phishing (attacker client with a plausible name)                        | Consent shows registration mechanism and full host; operator re-auth for sensitive actions (ID-15)                                                                                                           |
-| T9  | Credential stuffing on `/login`                                                 | scrypt, backoff rate limits, identical failure messages, TOTP second factor (ID-6, 12, 13)                                                                                                                   |
+| T9  | Unauthorized operator login                                                     | Sidequest subject check, rate limits and local TOTP or recovery code                                                                                                                                         |
 | T10 | TOTP replay                                                                     | Last-accepted-step tracking (ID-10)                                                                                                                                                                          |
 | T11 | Session fixation / CSRF on consent                                              | Session rotation on login, `__Host-` cookie, SameSite, Origin check, synchroniser token (ID-14, 16, 18)                                                                                                      |
 | T12 | XSS on operator pages                                                           | No JavaScript, strict CSP, server-rendered templates with escaping (ID-19)                                                                                                                                   |

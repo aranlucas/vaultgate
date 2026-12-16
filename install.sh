@@ -1,26 +1,17 @@
 #!/usr/bin/env bash
 # vaultgate installer for Debian and Ubuntu (docs/spec/09-deployment.md, DEP-4 and DEP-5).
 #
-# Read it before you run it; every step is printed. Node 26 and the Bitwarden
-# CLI come from their official release archives with SHA-256 verification (no
-# distribution package of either is installed), the vaultgate release tarball
-# is verified against the checksum published beside it, and the service runs
-# as its own system user under a hardened systemd unit.
+# Read first. The installer verifies Node, Bitwarden CLI and release checksums.
+# Use this script from a Sidequest-enabled aranlucas/vaultgate release with
+# matching tarballs and checksums. See docs/guides/install-linux.md.
+#   sudo bash install.sh --version "$VERSION"
+#   sudo bash install.sh --version "$VERSION" --with-code-sidecar
 #
-#   curl -fsSL https://raw.githubusercontent.com/adamrowles1996/vaultgate/main/install.sh | sudo bash
-#   curl -fsSL https://raw.githubusercontent.com/adamrowles1996/vaultgate/main/install.sh | sudo bash -s -- --version 0.1.0
-#   curl -fsSL https://raw.githubusercontent.com/adamrowles1996/vaultgate/main/install.sh | sudo bash -s -- --with-code-sidecar
-#
-# --with-code-sidecar also installs the code connector's sidecar (ACT-114) as its own
-# service; once installed, every re-run upgrades it with the core.
-#
-# Re-running upgrades in place. An existing /etc/vaultgate/vaultgate.env is never overwritten;
-# --with-code-sidecar only appends the two code connector settings when they are absent.
-# scripts/test-install-sh.sh sources this file (the guard at the end keeps main
-# from running) to check the argument and operating-system logic.
+# Re-running preserves the environment file and upgrades the optional sidecar
+# with the core, appending missing sidecar settings on first installation.
 set -euo pipefail
 
-REPO="adamrowles1996/vaultgate"
+REPO="aranlucas/vaultgate"
 INSTALL_ROOT="/opt/vaultgate"
 CONFIG_DIR="/etc/vaultgate"
 DATA_DIR="/var/lib/vaultgate"
@@ -244,13 +235,19 @@ print_next_steps() {
   fi
   if [ "$STARTED" -eq 0 ]; then
     cat <<END
-    1. Edit ${CONFIG_DIR}/vaultgate.env: set VAULTGATE_PUBLIC_URL to the https
-        origin your reverse proxy will serve.
+    1. Before starting, edit ${CONFIG_DIR}/vaultgate.env. Set VAULTGATE_PUBLIC_URL
+        to your non-loopback HTTPS origin. Register a confidential Sidequest client
+        with callback <origin>/api/auth/callback/sidequest. Set BETTER_AUTH_CLIENT_ID,
+        BETTER_AUTH_CLIENT_SECRET, a random BETTER_AUTH_SECRET (32+ characters)
+        and VAULTGATE_OPERATOR_SUB (one verified Sidequest user ID).
+        For new enrolment set VAULTGATE_BOOTSTRAP_TOKEN (32 random bytes as hex).
     2. Put a TLS-terminating reverse proxy in front of 127.0.0.1:8080
         (docs/guides/reverse-proxy.md; snippets in ${INSTALL_ROOT}/current/deploy/proxy/).
     3. systemctl start vaultgate
     4. journalctl -u vaultgate -n 50
-        The first-run bootstrap URL is in that log; open it to create the operator account.
+        Within 30 minutes open /setup, sign in through Sidequest and enter the token,
+        contact address and authenticator code. Save the recovery codes offline.
+        Remove VAULTGATE_BOOTSTRAP_TOKEN and restart the service.
     5. On the account page, under "Vault connection", enter the Bitwarden personal
         API key and master password. They are stored encrypted; no restart is needed.
         (To seed them from the file instead, set the three VAULTGATE_BW_* values,
@@ -258,7 +255,8 @@ print_next_steps() {
 END
   else
     cat <<END
-    The service is running. If this is a first install, the bootstrap URL is in:
+    The service is running. For new enrolment use Sidequest and the configured
+    VAULTGATE_BOOTSTRAP_TOKEN at /setup. See docs/guides/install-linux.md. Logs:
       journalctl -u vaultgate -n 50
     Connect the vault on the console's Vault page once signed in.
     Reverse proxy snippets: ${INSTALL_ROOT}/current/deploy/proxy/ (docs/guides/reverse-proxy.md).

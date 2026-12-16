@@ -10,9 +10,9 @@ vaultgate's state is one SQLite file plus one key. Specification:
 | `vaultgate.sqlite`     | `VAULTGATE_DATA_DIR`: `/data` in the container, `/var/lib/vaultgate` on Linux, the `vaultgate-data` share on Azure | The operator account, the enrolled authenticator, recovery codes, OAuth clients, consents, tokens and the audit trail. |
 | `VAULTGATE_SECRET_KEY` | `secrets/vaultgate_secret_key` (Compose), `/etc/vaultgate/vaultgate.env` (Linux), Key Vault `secret-key` (Azure)   | Encrypts the stored TOTP secret and the vault connection, and keys session binding. Without it neither can be read.    |
 
-Back them up together and keep the key outside the backup of the database if you can, since the
-two together are what an attacker would need to impersonate the operator and, once the vault
-connection has been saved on the Vault page, to read the master password and API key as well.
+Store the key separately from the database. Together they expose the saved vault credentials
+and authenticator seed. Securely retain the [Sidequest settings](../../README.md#sidequest-operator-sign-in)
+and verify that the operator can access the registered account.
 
 What you do **not** need:
 
@@ -20,13 +20,9 @@ What you do **not** need:
   vault and its session; it is rebuilt by login and sync on the next start.
 - The Bitwarden vault itself. vaultgate stores no vault content, ever. Your vault's backup is
   Bitwarden's or Vaultwarden's own concern.
-- The configuration file, beyond the key. Everything else in it is easy to recreate, but backing
-  it up costs nothing.
 
-The database contains no raw secret: passwords are scrypt hashes, tokens, codes and session ids
-are SHA-256 hashes, the TOTP secret and the saved vault connection are AES-256-GCM ciphertext
-under the key. A backup is still sensitive, because a token hash plus the ability to write the
-database is enough to mint access.
+Treat the database as sensitive. Recovery codes are hashed. The TOTP secret and saved vault
+connection are encrypted under `VAULTGATE_SECRET_KEY`.
 
 ## Taking a backup
 
@@ -83,28 +79,38 @@ scale the app to zero first and back to one afterwards.
 4. Start vaultgate. Migrations newer than the backup are applied automatically; a backup written
    by a newer major version than the software you start is refused (see [Upgrading](upgrading.md)).
 
-Everything in the database restores as it was: the operator signs in with the same password and
-authenticator, connected clients keep working until their tokens expire, and the audit trail is
-intact up to the backup.
+Sign in through Sidequest with the same `VAULTGATE_OPERATOR_SUB` and the authenticator
+enrolled at backup time. Clients, grants and audit history return to the backup state.
+Review changes since the backup, including revocations, and replace the recovery codes.
 
 ## If the key is lost
 
-Start with the database and a new `VAULTGATE_SECRET_KEY` (at least 32 random bytes, base64 or
-hex). The store opens, OAuth tokens and clients are unaffected, but the TOTP secret cannot be
-decrypted:
+Start with the restored database and a new `VAULTGATE_SECRET_KEY` (at least 32 random bytes,
+base64 or hex). The old authenticator and saved vault connection cannot be decrypted.
+The same steps apply if you rotate the key or lose the authenticator. For a lost authenticator
+alone, keep the original key and vault connection.
 
-1. Sign in with your e-mail address, password and a **recovery code** (they are hashes, not
-   ciphertext, so they still work).
-2. On **Account & security** enter a fresh code, then **Set up a new authenticator**.
-3. **Generate new recovery codes** while you are there.
+You need **two unused recovery codes** when TOTP is unavailable.
 
-Rotating the key deliberately follows the same steps; nothing else needs to change.
+1. Sign in through Sidequest and use the first recovery code for local sign-in.
+2. On **Account & security**, use the second code to confirm the sensitive action.
+   Choose **Set up a new authenticator** and verify a code from the new authenticator.
+3. Generate new recovery codes and save them outside the vault.
+4. If the key changed, re-enter the vault connection on **Vault**.
 
 ## If the database is lost
 
-Without the database there is no operator account, so start-up logs a fresh bootstrap URL
-(see [First run](first-run.md)). Every OAuth client and consent is gone; each agent has to be
-connected again. The vault is untouched: vaultgate never held it.
+Restore a backup if possible. If none survives, a fresh installation loses all local grants,
+clients and audit history. The Bitwarden vault itself is separate.
+
+1. Stop the service. Verify the [Sidequest configuration](../../README.md#sidequest-operator-sign-in),
+   especially `VAULTGATE_OPERATOR_SUB`.
+2. Before starting with an empty data directory, explicitly set `VAULTGATE_BOOTSTRAP_TOKEN`
+   to a new random 32-byte value encoded as hex. Startup requires this token for enrolment.
+3. Start the service. Within 30 minutes visit `/setup`, sign in through Sidequest and enter
+   the token, contact address and new authenticator code. Save the recovery codes offline.
+4. Remove `VAULTGATE_BOOTSTRAP_TOKEN`, restart with the updated environment, reconnect the
+   vault and authorize each agent again. See [First run](first-run.md).
 
 ## Retention
 

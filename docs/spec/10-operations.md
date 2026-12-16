@@ -64,11 +64,11 @@
 
 ## 10.6 Incident actions
 
-| Situation                             | Action                                                                                                                                                                                                   |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A token may have leaked               | Agents → disconnect the client, or `POST /oauth/revoke`. Family revocation cuts refresh too.                                                                                                             |
-| The operator password may have leaked | Account & security → change password (invalidates all sessions).                                                                                                                                         |
-| `VAULTGATE_SECRET_KEY` leaked         | Rotate the key, restart; TOTP re-enrolment and re-entering the vault connection are required (STORE-8), tokens are unaffected. Rotate the Bitwarden API key too if the database may have leaked with it. |
-| Master password rotated in Bitwarden  | Vault → Vault connection → enter the new master password, leave the client secret blank, save (ID-25). No restart.                                                                                       |
-| API key rotated in Bitwarden          | Vault → Vault connection → enter the new client id and secret, leave the master password blank, save. The CLI session is replaced (VAULT-8).                                                             |
-| Compromise suspected                  | Stop the service (locks the vault), rotate the API key in Bitwarden, review the audit export.                                                                                                            |
+| Situation                            | Action                                                                                                                                                                                                   |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A token may have leaked              | Agents → disconnect the client, or `POST /oauth/revoke`. Family revocation cuts refresh too.                                                                                                             |
+| Sidequest account compromised        | Secure the Sidequest account, end active sessions and review grants.                                                                                                                                     |
+| `VAULTGATE_SECRET_KEY` leaked        | Rotate the key, restart; TOTP re-enrolment and re-entering the vault connection are required (STORE-8), tokens are unaffected. Rotate the Bitwarden API key too if the database may have leaked with it. |
+| Master password rotated in Bitwarden | Vault → Vault connection → enter the new master password, leave the client secret blank, save (ID-25). No restart.                                                                                       |
+| API key rotated in Bitwarden         | Vault → Vault connection → enter the new client id and secret, leave the master password blank, save. The CLI session is replaced (VAULT-8).                                                             |
+| Compromise suspected                 | Stop the service (locks the vault), rotate the API key in Bitwarden, review the audit export.                                                                                                            |

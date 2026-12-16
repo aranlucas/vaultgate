@@ -56,7 +56,8 @@ never accepted twice. If your device clock is more than a minute out, the code i
 
 Submitting the form creates the account and shows **eight recovery codes**, each ten characters,
 exactly once. Store them where you keep other break-glass material, outside the vault this
-deployment fronts. Each code signs you in once in place of an authenticator code; case, spaces
+deployment fronts. Each code replaces one authenticator code. Keep at least two unused codes for
+sign-in and sensitive confirmation if you lose the authenticator. Case, spaces
 and dashes are ignored when you type one. You can generate a fresh set on **Account & security**,
 which invalidates the old set.
 
@@ -130,8 +131,8 @@ Two things, together:
 - **`VAULTGATE_SECRET_KEY`** (or the file it points at; on a Debian or Ubuntu install the `_FILE`
   secrets live in `/etc/vaultgate/secrets/`, owned by the `vaultgate` user). It encrypts the stored TOTP secret and the
   vault connection saved on the Vault page. Without it the database still opens and every token
-  and session still works, but the authenticator cannot be verified (you would sign in with a
-  recovery code and enrol a new one) and the vault connection has to be entered again.
+  and session still works, but the authenticator cannot be verified (see [recovery with two codes](backup-and-restore.md#if-the-key-is-lost))
+  and the vault connection has to be entered again.
 - **The database**, `vaultgate.sqlite` in `VAULTGATE_DATA_DIR` (`/data` in the container,
   `/var/lib/vaultgate` on Linux, the Azure Files share on Azure).
 

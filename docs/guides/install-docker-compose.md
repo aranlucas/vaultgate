@@ -8,23 +8,31 @@ it, and ports 80 and 443 reachable from the internet (hosted agents connect from
 ## 1. Clone and configure
 
 ```bash
-git clone https://github.com/adamrowles1996/vaultgate.git
+git clone https://github.com/aranlucas/vaultgate.git
 cd vaultgate
-cp .env.example .env
+install -m 600 .env.example .env
 ```
 
-Edit `.env`:
+Use a revision with Sidequest support. Compose builds the fork from this checkout.
+The upstream release lacks Sidequest. Configure the public host in `.env`.
 
 - `VAULTGATE_DOMAIN`: the hostname Caddy serves, for example `vault.example.com`.
 - `VAULTGATE_PUBLIC_URL`: `https://` followed by that same hostname.
-- `VAULTGATE_VERSION`: a release such as `0.1.0`, or `latest`.
 - Optionally, to seed the Bitwarden connection from files rather than the console's Vault page:
   `VAULTGATE_BW_CLIENT_ID`, the `user.…` client id of your personal API key, and
   `VAULTGATE_BW_SERVER` for bitwarden.eu, a self-hosted server or Vaultwarden.
 
-Leave the remaining lines alone. The Compose file fixes the bind address, port, data directory
-and proxy trust inside the container, and the secret files below take precedence over the
-placeholder values (`*_FILE` always wins).
+Before first start, [register a confidential Sidequest web client](../../README.md#sidequest-operator-sign-in).
+Use a non-loopback HTTPS origin for `VAULTGATE_PUBLIC_URL`. Register that origin followed by
+`/api/auth/callback/sidequest` as the exact callback, for example
+`https://vault.example.com/api/auth/callback/sidequest`. Set these values in `.env`.
+
+- Set `BETTER_AUTH_CLIENT_ID` and `BETTER_AUTH_CLIENT_SECRET` from the registration.
+- Generate an independent random session secret of at least 32 characters for `BETTER_AUTH_SECRET`.
+- Set `VAULTGATE_OPERATOR_SUB` to the single allowed Sidequest user ID (`sub`). Verify it
+  before starting because the database pins it.
+- For a new installation, set `VAULTGATE_BOOTSTRAP_TOKEN` to 32 random bytes encoded as hex.
+  Keep a secure copy for enrolment. The service will not generate or log the token.
 
 ## 2. Secrets as files
 
@@ -51,11 +59,15 @@ vault connection in the database cannot be decrypted.
 ## 3. Start
 
 ```bash
-docker compose up -d
+docker compose up --build -d
 docker compose logs -f vaultgate
 ```
 
-The first start logs the bootstrap URL; open it to create the operator account.
+Within 30 minutes, open `/setup` on the public origin and sign in through Sidequest.
+Enter the bootstrap token, contact address and a code from the new authenticator.
+Save the recovery codes outside the vault and remove `VAULTGATE_BOOTSTRAP_TOKEN`
+from `.env`. See [First run](first-run.md) for the full enrolment steps. Recreate the container with
+`docker compose up -d --force-recreate vaultgate` to clear its copy.
 `docker compose ps` reports `healthy` once `/healthz` answers, and
 `curl -fsS https://vault.example.com/healthz` should return `{"status":"ok"}`.
 
@@ -67,7 +79,7 @@ sidecar, the `code` service under the `code` profile. In `.env` set
 `VAULTGATE_ACTIONS_CODE_URL=http://code:8000`, then:
 
 ```bash
-docker compose --profile code up -d
+docker compose --profile code up --build -d
 docker compose logs -f code
 ```
 
@@ -76,7 +88,7 @@ no route to the internet, the host or Caddy, and it publishes no port. It runs w
 root filesystem, every capability dropped, a memory limit (`VAULTGATE_CODE_MEMORY_LIMIT`, 2 GB by
 default) and a process limit, and keeps its snapshots and indexes in the `vaultgate-code` volume,
 which can always be rebuilt (spec [ACT-114](../spec/14a-code-connector.md)). Pass
-`--profile code` to every later `up` and `pull` as well.
+`--profile code` to every later `up` as well.
 
 ## What the Compose file enforces
 
@@ -87,21 +99,4 @@ which can always be rebuilt (spec [ACT-114](../spec/14a-code-connector.md)). Pas
 
 ## Upgrading
 
-Set `VAULTGATE_VERSION` in `.env`, then `docker compose pull && docker compose up -d`.
-Migrations run automatically and are forward-only (spec OPS-7); a major version documents
-its upgrade in `CHANGELOG.md`.
-
-## Verifying the image
-
-Every release image is signed keyless with Sigstore and carries a provenance attestation:
-
-```bash
-cosign verify ghcr.io/adamrowles1996/vaultgate:<version> \
-  --certificate-identity-regexp '^https://github.com/adamrowles1996/vaultgate/' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-gh attestation verify oci://ghcr.io/adamrowles1996/vaultgate:<version> --owner adamrowles1996
-```
-
-The code sidecar's image, `ghcr.io/adamrowles1996/vaultgate-code:<version>`, is signed and
-attested the same way, and so are the release's two tarballs
-(`gh attestation verify vaultgate-code-<version>.tgz --owner adamrowles1996`).
+Follow [Upgrading](upgrading.md#docker-compose) to rebuild from a reviewed fork revision.

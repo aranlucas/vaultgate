@@ -10,7 +10,7 @@ relies on.
 | ----------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | [Install with Docker Compose](install-docker-compose.md)          | The reference single-VM install: the image behind Caddy with automatic TLS. |
 | [Install on Debian or Ubuntu](install-linux.md)                   | `install.sh`: a system user, `/opt/vaultgate`, a hardened systemd unit.     |
-| [Azure Container Apps](../../deploy/azure/README.md)              | The ARM template, the Deploy to Azure button and its operating notes.       |
+| [Azure Container Apps](../../deploy/azure/README.md)              | Required changes to the upstream ARM templates and operating notes.         |
 | [Reverse proxy](reverse-proxy.md)                                 | What the proxy in front of vaultgate must forward, with Caddy and nginx.    |
 | [First run](first-run.md)                                         | From a fresh install to a working operator account and a ready vault.       |
 | [Self-hosted Bitwarden and Vaultwarden](self-hosted-bitwarden.md) | The server field, the personal API key, Vaultwarden notes.                  |

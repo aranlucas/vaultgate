@@ -81,7 +81,7 @@ it. **Edit** opens the form on a page of its own, where **Choose another item** 
 search.
 
 Every change (create, edit, enable, disable, delete, grant, remove a grant, close sessions) needs
-a fresh password confirmation, which lasts five minutes as for every other sensitive action; the
+a fresh authenticator or recovery code confirmation, which lasts five minutes as for every other sensitive action; the
 top bar shows how long is left. Until then the pages show the connection, and each form gives way
 to **Unlock editing**, which asks for your authenticator code and brings you back to the same page.
 
@@ -107,11 +107,11 @@ save runs and saves nothing. It resolves each host and applies the private-range
 vault item and each field the mapping names, and applies the connector's rules, then shows the
 result above the form. You see the address each host would be pinned to, or why it is refused,
 the item's name, each mapped field (a secret one sealed, by name only) and anything else a save
-would refuse. Problems are also shown against their fields. It needs the same password
+would refuse. Problems are also shown against their fields. It needs the same code
 confirmation as a save and records nothing in the audit log.
 
 **Check now** on a connection's page runs the same checks on what is saved, at any time and
-without the password confirmation. A DNS record that moved, or a vault item that lost a field
+without the code confirmation. A DNS record that moved, or a vault item that lost a field
 since the connection was saved, shows up there before an agent's call fails on it. Neither check
 connects to the destination or reads a secret.
 

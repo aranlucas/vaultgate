@@ -1,6 +1,6 @@
 # ADR 0005: Built-in operator account (password + TOTP) before passkeys and OIDC
 
-Date: 2026-09-22. Status: accepted.
+Date: 2026-09-22. Status: superseded in this fork by [Sidequest sign-in](../../README.md#sidequest-operator-sign-in).
 
 ## Context
 

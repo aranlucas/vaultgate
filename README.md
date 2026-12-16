@@ -82,18 +82,18 @@ links, and when the official stdio server is the better choice: [`docs/compariso
 
 ## Quick start
 
-The current version is 0.1.0-rc.31 (`package.json`; releases are tagged on GitHub). On a VM with
+Use a revision of the aranlucas fork that includes Sidequest. On a VM with
 Docker Engine, the Compose plugin, a DNS name pointing at it and ports 80 and 443 reachable from
 the internet:
 
 ```bash
 git clone https://github.com/aranlucas/vaultgate.git
 cd vaultgate
-cp .env.example .env
+install -m 600 .env.example .env
 ```
 
-Set `VAULTGATE_DOMAIN` and `VAULTGATE_PUBLIC_URL` in `.env`. Build this fork locally and
-set the Compose service image to that build. The upstream image lacks this integration.
+Set `VAULTGATE_DOMAIN` and `VAULTGATE_PUBLIC_URL` in `.env`. Compose builds this fork locally.
+The upstream image lacks Sidequest.
 
 ### Sidequest operator sign-in
 
@@ -125,7 +125,7 @@ mkdir -p secrets
 head -c 32 /dev/urandom | base64 > secrets/vaultgate_secret_key
 touch secrets/bw_password secrets/bw_client_secret
 chmod 0400 secrets/* && sudo chown 10001 secrets/*
-docker compose up -d
+docker compose up --build -d
 docker compose logs -f vaultgate
 ```
 
@@ -137,8 +137,7 @@ secret, and master password. vaultgate stores that connection encrypted under
 Claude (or Claude Code, Codex, ChatGPT, the MCP Inspector) as a remote MCP server and approve the scopes on
 the consent page. The `bw` CLI that vaultgate drives is bundled in the image and installed by
 `install.sh`; nothing else is needed on the host. Walkthrough:
-[`docs/guides/first-run.md`](docs/guides/first-run.md); details and the verification of the
-image: [`docs/guides/install-docker-compose.md`](docs/guides/install-docker-compose.md).
+[`docs/guides/first-run.md`](docs/guides/first-run.md); build instructions: [`docs/guides/install-docker-compose.md`](docs/guides/install-docker-compose.md).
 
 To let agents use credentials rather than read them, set `VAULTGATE_ENABLE_ACTIONS=true` and the
 switch for each connector you want, restart, and add connections (targets) on the console's **Connections**
@@ -180,9 +179,8 @@ public `https://` origin that hosted agents can reach.
 | Debian or Ubuntu VM, `install.sh`       | [`docs/guides/install-linux.md`](docs/guides/install-linux.md)                   |
 | Your own reverse proxy (Caddy, nginx)   | [`docs/guides/reverse-proxy.md`](docs/guides/reverse-proxy.md)                   |
 
-Releases publish `ghcr.io/adamrowles1996/vaultgate:<version>` for `linux/amd64` and
-`linux/arm64`, signed with Sigstore cosign and carrying an SBOM and a provenance attestation,
-plus `vaultgate-<version>.tgz` and its `.sha256` for the script install.
+The Linux installer requires a Sidequest-enabled release from this fork with a
+`vaultgate-<version>.tgz` archive and matching `.sha256`. Until one is published, use Compose.
 
 ## Documentation
 
