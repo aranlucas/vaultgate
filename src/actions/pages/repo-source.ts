@@ -15,8 +15,8 @@ import { EMPTY, type Html, html, when } from '../../identity/pages/template.ts';
 import { type AppliedAddress, applyAddress } from './address-source.ts';
 import { fieldName, type FormValues } from './form-values.ts';
 
-import type { ConnectorForm, FieldDescriptor } from './descriptors.ts';
 import type { ListedRepo } from '../connectors/code/github.ts';
+import type { ConnectorForm, FieldDescriptor } from './descriptors.ts';
 
 export const REPOSITORY_FROM_FIELD = 'repository_from';
 

@@ -4,8 +4,8 @@ import { authorize, capabilities, describeOperation, type SqlRequest } from './a
 import { SQL_EXECUTE_TOOL, SQL_QUERY_TOOL, sqlOperationSchema } from './operation.ts';
 import { sqlCredentialSchema, sqlDestinationSchema, sqlPolicySchema } from './schemas.ts';
 
-import type { SqlDestination, SqlPolicy } from './schemas.ts';
 import type { PolicyDecision } from '../../policy.ts';
+import type { SqlDestination, SqlPolicy } from './schemas.ts';
 
 const CREDENTIAL = sqlCredentialSchema.parse({});
 const WRITES = { operations: ['read', 'write'] } as const;

@@ -4,8 +4,8 @@
  * selection, the trigger, the counts or the reason, and the duration; and one
  * for a build that could not start. Never a file name, a ref or content.
  */
-import type { BuildOutcome, BuildRequest, Trigger } from './builds.ts';
 import type { ConnectorServices } from '../connector.ts';
+import type { BuildOutcome, BuildRequest, Trigger } from './builds.ts';
 
 type Audit = Pick<ConnectorServices, 'audit'>;
 

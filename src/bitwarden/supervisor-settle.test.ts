@@ -4,8 +4,8 @@ import { SupervisorHarness } from '../test-support/supervisor-harness.ts';
 
 import { SERVE_SETTLE_MS, SERVE_SETTLE_POLL_MS } from './supervisor-support.ts';
 
-import type { FetchFunction } from './api.ts';
 import type { FakeBwServe } from '../test-support/fake-bw-serve.ts';
+import type { FetchFunction } from './api.ts';
 
 const SETTLING = 'bw serve is still settling; retrying unlock';
 const FAILED = 'vault backend start failed';

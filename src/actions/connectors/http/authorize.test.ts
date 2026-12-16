@@ -16,8 +16,8 @@ import {
   httpPolicySchema,
 } from './schemas.ts';
 
-import type { HttpOperation } from './operation.ts';
 import type { PolicyDecision } from '../../policy.ts';
+import type { HttpOperation } from './operation.ts';
 
 const DESTINATION: HttpDestination = { base_url: 'https://api.example.com/v1' };
 

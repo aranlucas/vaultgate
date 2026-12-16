@@ -2,9 +2,9 @@ import { resolveClientIp } from '../net/client-ip.ts';
 
 import { isSameOriginRequest, isValidCsrfToken } from './csrf.ts';
 
+import type { AuditSink } from '../audit/event.ts';
 import type { ClientAddressResolver, Form, IdentityContext } from './context.ts';
 import type { ClientInfo } from './session-manager.ts';
-import type { AuditSink } from '../audit/event.ts';
 
 export interface GuardDependencies {
   readonly publicUrl: string;

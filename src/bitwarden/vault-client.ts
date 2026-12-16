@@ -29,7 +29,6 @@ import {
 } from './types.ts';
 import { createFolder, createItem, moveItem, trashItem, updateItem } from './writes.ts';
 
-import type { Clock } from './clock.ts';
 import type {
   Collection,
   Folder,
@@ -46,6 +45,7 @@ import type {
   VaultResult,
   VaultStatus,
 } from '../vault/client.ts';
+import type { Clock } from './clock.ts';
 
 const TOTP_PERIOD_SECONDS = 30;
 

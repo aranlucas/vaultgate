@@ -10,8 +10,8 @@ import { type Html, html } from '../../identity/pages/template.ts';
 
 import { targetPath } from './paths.ts';
 
-import type { ActionsPagesDependencies } from './view.ts';
 import type { TargetSummary } from '../targets.ts';
+import type { ActionsPagesDependencies } from './view.ts';
 
 /**
 What the list knows about the operator's session; the same shape the OAuth renderer takes.

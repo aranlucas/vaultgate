@@ -1,3 +1,6 @@
+import type { AuditSink } from '../audit/event.ts';
+import type { SecretBox } from '../crypto/secret-box.ts';
+import type { VaultConnection } from '../vault/connection.ts';
 import type { Bootstrap } from './bootstrap.ts';
 import type { Guards } from './guards.ts';
 import type { LoginThrottle } from './login-throttle.ts';
@@ -9,9 +12,6 @@ import type { IdentityStores } from './repositories/index.ts';
 import type { SessionManager, SessionState } from './session-manager.ts';
 import type { CookiePolicy } from './sessions.ts';
 import type { StateCodec } from './state-cookie.ts';
-import type { AuditSink } from '../audit/event.ts';
-import type { SecretBox } from '../crypto/secret-box.ts';
-import type { VaultConnection } from '../vault/connection.ts';
 import type { DatabaseSync } from 'node:sqlite';
 
 /**

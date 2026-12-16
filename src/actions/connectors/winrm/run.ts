@@ -12,10 +12,10 @@ import { ActionError } from '../../errors.ts';
 
 import { reasonOf, runFailure } from './failures.ts';
 
+import type { ConnectorOutput, RunContext } from '../connector.ts';
 import type { WinrmOperation } from './operation.ts';
 import type { WinrmCredential, WinrmDestination, WinrmPolicy } from './schemas.ts';
 import type { WinrmConnection, WinrmSession, WinrmSessionFactory } from './session.ts';
-import type { ConnectorOutput, RunContext } from '../connector.ts';
 
 export type WinrmRunContext = RunContext<WinrmDestination, WinrmCredential, WinrmPolicy>;
 

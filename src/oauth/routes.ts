@@ -15,10 +15,10 @@ import {
   TOKEN_PATH,
 } from './metadata.ts';
 
+import type { IdentityEnvironment } from '../identity/context.ts';
 import type { ConsentPageHandler } from './authorize.ts';
 import type { OAuthHandler } from './request-context.ts';
 import type { ConsentRevokeHandler } from './revoke.ts';
-import type { IdentityEnvironment } from '../identity/context.ts';
 
 export interface OAuthRouteHandlers {
   readonly metadata: MetadataConfig;

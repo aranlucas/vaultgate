@@ -7,14 +7,14 @@
 import { fail, ok, type Result } from '../result.ts';
 import { VaultError } from '../vault/client.ts';
 
-import type { CredentialValues } from './credentials.ts';
-import type { VaultSettings } from './settings.ts';
-import type { VaultSupervisor } from './supervisor.ts';
 import type {
   VaultConnection,
   VaultConnectionInput,
   VaultConnectionStatus,
 } from '../vault/connection.ts';
+import type { CredentialValues } from './credentials.ts';
+import type { VaultSettings } from './settings.ts';
+import type { VaultSupervisor } from './supervisor.ts';
 
 export interface VaultConnectionDependencies {
   readonly supervisor: VaultSupervisor;

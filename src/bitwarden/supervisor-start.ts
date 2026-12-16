@@ -13,12 +13,12 @@ import { ensureLoggedIn, isServeSettling, SERVE_SETTLE_POLL_MS } from './supervi
 import { messageDataSchema, statusDataSchema } from './types.ts';
 import { formatVersion } from './versions.ts';
 
-import type { BwServeApi } from './api.ts';
-import type { Clock } from './clock.ts';
-import type { Credentials } from './credentials.ts';
 import type { Config, Environment } from '../config/index.ts';
 import type { Logger } from '../logger.ts';
 import type { VaultCredentialOrigin } from '../vault/connection.ts';
+import type { BwServeApi } from './api.ts';
+import type { Clock } from './clock.ts';
+import type { Credentials } from './credentials.ts';
 
 /**
 One set of credentials with the CLI app-data directory that belongs to it (VAULT-8).

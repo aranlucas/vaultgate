@@ -4,17 +4,17 @@
  * (`engine-many.ts`, `engine-services.ts`) and the engine itself import one
  * set of types without importing each other.
  */
+import type { AuditSink } from '../audit/event.ts';
+import type { ActionsConfig } from '../config/actions.ts';
+import type { Logger } from '../logger.ts';
+import type { Lookup } from '../net/ip-ranges.ts';
+import type { VaultClient } from '../vault/client.ts';
 import type { ConnectorRegistry } from './connectors/registry.ts';
 import type { ListingDependencies } from './engine-listing.ts';
 import type { ResolveDependencies } from './engine-resolve.ts';
 import type { ActionError } from './errors.ts';
 import type { ActionLimits } from './limits.ts';
 import type { TargetsRepo } from './targets-repo.ts';
-import type { AuditSink } from '../audit/event.ts';
-import type { ActionsConfig } from '../config/actions.ts';
-import type { Logger } from '../logger.ts';
-import type { Lookup } from '../net/ip-ranges.ts';
-import type { VaultClient } from '../vault/client.ts';
 import type { DatabaseSync } from 'node:sqlite';
 
 export type CallOutcome =

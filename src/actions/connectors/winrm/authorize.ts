@@ -11,10 +11,10 @@ import {
   type CommandDeployment,
 } from '../command.ts';
 
-import type { WinrmOperation } from './operation.ts';
-import type { WinrmCredential, WinrmDestination, WinrmPolicy } from './schemas.ts';
 import type { PolicyDecision } from '../../policy.ts';
 import type { OperationDescription, OperationRequest, TargetCapabilities } from '../connector.ts';
+import type { WinrmOperation } from './operation.ts';
+import type { WinrmCredential, WinrmDestination, WinrmPolicy } from './schemas.ts';
 
 export type WinrmRequest = OperationRequest<WinrmDestination, WinrmCredential, WinrmPolicy>;
 

@@ -15,6 +15,10 @@ import { createSessionManager } from './session-manager.ts';
 import { cookiePolicyFor, type CookiePolicy } from './sessions.ts';
 import { createStateCodec } from './state-cookie.ts';
 
+import type { AuditSink } from '../audit/event.ts';
+import type { Config } from '../config/index.ts';
+import type { Logger } from '../logger.ts';
+import type { VaultConnection } from '../vault/connection.ts';
 import type { IdentityEnvironment } from './context.ts';
 import type { Guards } from './guards.ts';
 import type { ScryptParameters } from './password.ts';
@@ -25,10 +29,6 @@ import type {
   IdentityServices,
   NavigationProvider,
 } from './services.ts';
-import type { AuditSink } from '../audit/event.ts';
-import type { Config } from '../config/index.ts';
-import type { Logger } from '../logger.ts';
-import type { VaultConnection } from '../vault/connection.ts';
 import type { Hono, MiddlewareHandler, NotFoundHandler } from 'hono';
 import type { DatabaseSync } from 'node:sqlite';
 

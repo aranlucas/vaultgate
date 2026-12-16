@@ -6,10 +6,10 @@
  */
 import { backoffMs, MIN_HEALTHY_UPTIME_MS } from './supervisor-support.ts';
 
+import type { Logger } from '../logger.ts';
 import type { Clock } from './clock.ts';
 import type { ServeHandle } from './serve-process.ts';
 import type { Generation, GenerationStarter } from './supervisor-start.ts';
-import type { Logger } from '../logger.ts';
 
 export interface LoopDependencies {
   readonly logger: Logger;

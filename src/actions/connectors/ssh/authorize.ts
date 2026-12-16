@@ -11,10 +11,10 @@ import {
   type CommandDeployment,
 } from '../command.ts';
 
-import type { SshOperation } from './operation.ts';
-import type { SshCredential, SshDestination, SshPolicy } from './schemas.ts';
 import type { PolicyDecision } from '../../policy.ts';
 import type { OperationDescription, OperationRequest, TargetCapabilities } from '../connector.ts';
+import type { SshOperation } from './operation.ts';
+import type { SshCredential, SshDestination, SshPolicy } from './schemas.ts';
 
 export type SshRequest = OperationRequest<SshDestination, SshCredential, SshPolicy>;
 

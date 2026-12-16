@@ -12,7 +12,6 @@ import { newItemBody, patchedItemBody, summariseItem, withFieldEdits } from './i
 import { itemPath, movePath } from './requests.ts';
 import { itemSchema, type RawItem } from './types.ts';
 
-import type { BwServeApi } from './api.ts';
 import type {
   Collection,
   Folder,
@@ -21,6 +20,7 @@ import type {
   NewItem,
   VaultError,
 } from '../vault/client.ts';
+import type { BwServeApi } from './api.ts';
 
 const READ_AFTER_WRITE_BUDGET_MS = 5000;
 const READ_AFTER_WRITE_POLL_MS = 100;

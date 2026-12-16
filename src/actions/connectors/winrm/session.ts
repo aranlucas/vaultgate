@@ -5,9 +5,9 @@
  * the pinned HTTPS transport; `src/test-support/fake-wsman.ts` implements the
  * destination side for the contract tests, so no test needs a Windows host.
  */
+import type { PinnedFetch } from '../../../net/pinned-https.ts';
 import type { WinrmShell } from './envelopes.ts';
 import type { WinrmAuth } from './schemas.ts';
-import type { PinnedFetch } from '../../../net/pinned-https.ts';
 
 /**
  * What `client.ts` is built over; injected so a contract test drives the

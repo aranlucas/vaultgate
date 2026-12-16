@@ -25,10 +25,10 @@ import {
 import { toOutput, transportFailure } from './response.ts';
 import { destinationTrust } from './trust.ts';
 
-import type { HttpOperation } from './operation.ts';
-import type { HttpCredential, HttpDestination, HttpPolicy } from './schemas.ts';
 import type { ConnectorOutput, RunContext } from '../connector.ts';
 import type { TokenService } from '../graph/adapter.ts';
+import type { HttpOperation } from './operation.ts';
+import type { HttpCredential, HttpDestination, HttpPolicy } from './schemas.ts';
 
 export type HttpRunContext = RunContext<HttpDestination, HttpCredential, HttpPolicy>;
 

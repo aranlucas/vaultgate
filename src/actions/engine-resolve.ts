@@ -10,11 +10,11 @@ import { fail, ok, type Result } from '../result.ts';
 import { ActionError } from './errors.ts';
 import { validateTarget, type ValidatedTarget, type TargetRow } from './targets-schemas.ts';
 
+import type { ActionsConfig } from '../config/actions.ts';
 import type { AnyConnector, ConnectorTool, OperationDescription } from './connectors/connector.ts';
 import type { ConnectorRegistry } from './connectors/registry.ts';
 import type { PolicyDecision } from './policy.ts';
 import type { TargetsRepo } from './targets-repo.ts';
-import type { ActionsConfig } from '../config/actions.ts';
 
 export interface Invocation {
   readonly tool: string;

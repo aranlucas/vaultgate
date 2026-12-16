@@ -16,9 +16,9 @@ import { keptSnapshots } from './kept-snapshots.ts';
 import { createRunSupport } from './run-support.ts';
 import { validateTarget } from './targets-schemas.ts';
 
+import type { ConnectorKind } from '../config/actions.ts';
 import type { ConnectorServices, StoredTarget } from './connectors/connector.ts';
 import type { EngineContext } from './engine-context.ts';
-import type { ConnectorKind } from '../config/actions.ts';
 
 export function connectorServices(context: EngineContext, kind: ConnectorKind): ConnectorServices {
   return {

@@ -7,12 +7,12 @@
 import { completeCall, INTERRUPTED_OUTCOME, recordCall } from './calls.ts';
 import { ActionError, type ActionOutcome, outcomeOf } from './errors.ts';
 
+import type { AuditOutcome, AuditSink } from '../audit/event.ts';
 import type { Caller } from './caller.ts';
 import type { OperationDescription } from './connectors/connector.ts';
 import type { Invocation, ResolvedCall } from './engine-resolve.ts';
 import type { Scrubber } from './scrub.ts';
 import type { TargetRow } from './targets-schemas.ts';
-import type { AuditOutcome, AuditSink } from '../audit/event.ts';
 import type { DatabaseSync } from 'node:sqlite';
 
 export interface RecordDependencies {

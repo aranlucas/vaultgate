@@ -28,8 +28,8 @@ import { outcomeTag } from './calls.ts';
 import { type ComputerKind, KIND_ORDER, KINDS } from './kinds.ts';
 import { CREATE_PATH, NEW_PATH, targetPath } from './paths.ts';
 
-import type { ComputerSummary, MappedField, Reach } from './summary.ts';
 import type { ConsolePage } from '../../identity/index.ts';
+import type { ComputerSummary, MappedField, Reach } from './summary.ts';
 
 export interface AgentChip {
   readonly clientId: string;

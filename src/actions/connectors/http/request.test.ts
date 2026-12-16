@@ -20,9 +20,9 @@ import {
   tokenInjection,
 } from './request.ts';
 
+import type { InjectedValues } from '../../scrub.ts';
 import type { HttpOperation } from './operation.ts';
 import type { HttpCredential } from './schemas.ts';
-import type { InjectedValues } from '../../scrub.ts';
 
 const BASE = 'https://api.example.com/v1';
 const BEARER: HttpCredential = { mode: 'bearer', field: 'password' };

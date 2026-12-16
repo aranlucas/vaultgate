@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { addressCandidates, applyAddress, canTakeAddress, hostAndPort } from './address-source.ts';
 import { formFor } from './forms.ts';
 
-import type { ConnectorForm } from './descriptors.ts';
 import type { ItemSummary } from '../../vault/client.ts';
+import type { ConnectorForm } from './descriptors.ts';
 
 const SWITCHES = { allowAnyCommand: false };
 

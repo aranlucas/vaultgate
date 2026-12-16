@@ -18,8 +18,8 @@ import { createRunSupport } from './run-support.ts';
 import { documentsOf } from './targets-context.ts';
 import { createTargetsService, type TargetsObserver, type TargetsService } from './targets.ts';
 
-import type { Caller } from './caller.ts';
 import type { ConnectorKind } from '../config/actions.ts';
+import type { Caller } from './caller.ts';
 import type { CodeControl } from './connectors/code/control.ts';
 import type { CodeConnector } from './connectors/code/index.ts';
 import type { ConnectorControl, ConnectorTool } from './connectors/connector.ts';

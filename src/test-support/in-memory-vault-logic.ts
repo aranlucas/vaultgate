@@ -1,7 +1,6 @@
 import { ok, type Result } from '../result.ts';
 import { planFieldEdits, type PlannedField } from '../vault/field-edits.ts';
 
-import type { ItemSecrets, StoredItem } from './vault-fixture.ts';
 import type {
   CustomFieldEdits,
   CustomFieldSummary,
@@ -13,6 +12,7 @@ import type {
   SecretValue,
   VaultError,
 } from '../vault/client.ts';
+import type { ItemSecrets, StoredItem } from './vault-fixture.ts';
 
 export const FIXED_NOW = '2026-09-22T10:00:00.000Z';
 const TOTP_PERIOD_SECONDS = 30;

@@ -12,13 +12,13 @@ import { parseFieldSelector, type FieldSelector } from '../vault/fields.ts';
 import { pinEndpoint } from './destination.ts';
 import { ActionError } from './errors.ts';
 
-import type { Endpoint, PinnedEndpoint, RunSupport } from './connectors/connector.ts';
-import type { SecretHolder } from './secrets.ts';
-import type { TargetRow } from './targets-schemas.ts';
 import type { AuditSink } from '../audit/event.ts';
 import type { Logger } from '../logger.ts';
 import type { Lookup } from '../net/ip-ranges.ts';
 import type { ItemPatch, VaultClient } from '../vault/client.ts';
+import type { Endpoint, PinnedEndpoint, RunSupport } from './connectors/connector.ts';
+import type { SecretHolder } from './secrets.ts';
+import type { TargetRow } from './targets-schemas.ts';
 
 export interface SupportDependencies {
   readonly vault: VaultClient;

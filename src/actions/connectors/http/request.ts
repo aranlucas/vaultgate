@@ -10,11 +10,11 @@ import { fail, ok, type Result } from '../../../result.ts';
 import { ActionError } from '../../errors.ts';
 import { httpSubject } from '../../policy.ts';
 
-import type { HttpOperation } from './operation.ts';
-import type { HttpCredential } from './schemas.ts';
 import type { PinnedMethod, PinnedRequest } from '../../../net/pinned-https.ts';
 import type { InjectedValues } from '../../scrub.ts';
 import type { TokenCredential, TokenHeader } from '../graph/exchange.ts';
+import type { HttpOperation } from './operation.ts';
+import type { HttpCredential } from './schemas.ts';
 
 export interface EncodedBody {
   readonly bytes: Buffer;

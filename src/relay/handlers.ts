@@ -25,10 +25,10 @@ import {
 } from './responses.ts';
 import { findInScope, type RelayScope, resolveOne } from './scope.ts';
 
-import type { RelaySync } from './sync.ts';
 import type { AuditDetails, AuditOutcome, AuditSink } from '../audit/event.ts';
 import type { RelayRegistration } from '../auth/relay-registration.ts';
 import type { ItemSummary, VaultClient, VaultError, VaultResult } from '../vault/client.ts';
+import type { RelaySync } from './sync.ts';
 
 export interface Caller {
   /**

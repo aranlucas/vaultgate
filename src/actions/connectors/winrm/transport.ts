@@ -31,9 +31,9 @@ import { startNtlm } from './ntlm/handshake.ts';
 import { ntlmCredential } from './ntlm/ntlmv2.ts';
 import { NtlmProblem } from './ntlm/reader.ts';
 
+import type { CertificateCheck } from '../../../net/certificate-pin.ts';
 import type { NtlmSecurity } from './ntlm/security.ts';
 import type { WinrmConnection, WinrmDependencies } from './session.ts';
-import type { CertificateCheck } from '../../../net/certificate-pin.ts';
 
 /**
  * Well above the `MaxEnvelopeSize` the shell is created with, so a response

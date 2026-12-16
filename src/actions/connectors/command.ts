@@ -13,10 +13,10 @@ import { commonPolicySchema, isPatternMatch } from '../policy.ts';
 
 import { hasControlCharacter, hasNul } from './control-characters.ts';
 
-import type { OperationDescription, OperationSchema, TargetCapabilities } from './connector.ts';
 import type { OutputSchema } from '../../mcp/tools/definition.ts';
 import type { ActionScope } from '../../scopes/registry.ts';
 import type { PolicyDecision, PolicyReason } from '../policy.ts';
+import type { OperationDescription, OperationSchema, TargetCapabilities } from './connector.ts';
 
 export const MAX_COMMAND_BYTES = 16 * 1024;
 

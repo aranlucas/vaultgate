@@ -22,8 +22,8 @@ import { createTokenService, type TokenContext, type TokenService } from './adap
 import { TOKEN_MARGIN_MS } from './cache.ts';
 import { OAUTH2_ACCESS_TOKEN_FIELD } from './exchange.ts';
 
-import type { OAuth2Credential } from './oauth2-document.ts';
 import type { Answer, FakeTransport } from '../../../test-support/http-connector.ts';
+import type { OAuth2Credential } from './oauth2-document.ts';
 
 const SECRET = 'client-secret-value';
 const REFRESH = 'stored-refresh-token';

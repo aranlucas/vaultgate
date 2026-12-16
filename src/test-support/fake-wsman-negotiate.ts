@@ -11,8 +11,8 @@
  */
 import { FakeNtlm, type FakeNtlmOptions, type FakeSecurity } from './fake-ntlm.ts';
 
-import type { FakeWsman } from './fake-wsman.ts';
 import type { PinnedFetch, PinnedRequest } from '../net/pinned-https.ts';
+import type { FakeWsman } from './fake-wsman.ts';
 
 const BOUNDARY = '--Encrypted Boundary';
 const PROTOCOL = 'application/HTTP-SPNEGO-session-encrypted';

@@ -22,8 +22,8 @@ import { createTokenService, type TokenContext } from './adapter.ts';
 import { TOKEN_MARGIN_MS } from './cache.ts';
 import { GRAPH_ACCESS_TOKEN_FIELD as ACCESS_TOKEN_FIELD } from './exchange.ts';
 
-import type { GraphCredential } from './document.ts';
 import type { Answer, FakeTransport } from '../../../test-support/http-connector.ts';
+import type { GraphCredential } from './document.ts';
 
 const SECRET = 'client-secret-value';
 const REFRESH = 'stored-refresh-token';
