@@ -3,8 +3,9 @@
  * (RELAY-14…16). The relay is the one holder of the grant: it mints each
  * access token directly under the newest live consent of one configured
  * client, exactly as the token endpoint mints one (OAUTH-24), carrying every
- * scope in the registry so the whole tool surface is reachable, new tools
- * included (only the scopes the deployment enables apply at use), and never a
+ * scope in the registry in explicit log-only migration mode. Registered
+ * callers instead receive only their consent-bounded scope and expiry
+ * (RELAY-21). It never issues a
  * refresh token, so many short-lived sandboxes can use `/mcp` at once without
  * any of them rotating a refresh family (OAUTH-25).
  */
@@ -45,6 +46,15 @@ export interface RelayTokenIssuerOptions {
 The node the token is issued to, as the relay admitted it (RELAY-3).
 */
 export interface RelayTokenRequest {
+  /**
+  RELAY-21: the relay verified these constraints from its trusted registry.
+  */
+  readonly registration?: {
+    readonly nodeId?: string;
+    readonly sessionId?: string;
+    readonly expiresAt: number;
+    readonly mcpScopes: readonly string[];
+  };
   readonly node: string;
   readonly ip: string;
 }
@@ -72,6 +82,52 @@ The issued token, or `undefined` when the client is unknown or revoked or has no
 */
 export type IssueRelayToken = (request: RelayTokenRequest) => IssuedRelayToken | undefined;
 
+function tokenConstraints(
+  request: RelayTokenRequest,
+  consentScopes: readonly string[],
+  at: number,
+  ttl: number,
+): { scopes: readonly string[]; expiresAt: number } {
+  const scopes =
+    request.registration === undefined
+      ? SCOPES
+      : SCOPES.filter(
+          (scope) =>
+            request.registration?.mcpScopes.includes(scope) === true &&
+            consentScopes.includes(scope) &&
+            !['vault:read', 'vault:reveal', 'vault:write'].includes(scope),
+        );
+  return {
+    scopes,
+    expiresAt: Math.min(at + ttl, request.registration?.expiresAt ?? Number.MAX_SAFE_INTEGER),
+  };
+}
+
+function recordIssue(
+  options: RelayTokenIssuerOptions,
+  request: RelayTokenRequest,
+  operatorId: string,
+  tokenId: string,
+): void {
+  options.audit.record({
+    category: 'oauth',
+    action: 'token_issued',
+    outcome: 'ok',
+    operatorId,
+    clientId: options.clientId,
+    tokenPrefix: tokenId,
+    ip: request.ip,
+    details: {
+      via: 'relay',
+      node: request.node,
+      ...(request.registration?.nodeId !== undefined && { nodeId: request.registration.nodeId }),
+      ...(request.registration?.sessionId !== undefined && {
+        sessionId: request.registration.sessionId,
+      }),
+    },
+  });
+}
+
 export function createRelayTokenIssuer(options: RelayTokenIssuerOptions): IssueRelayToken {
   const resource = canonicalResource(options.publicUrl);
   return (request) => {
@@ -85,9 +141,17 @@ export function createRelayTokenIssuer(options: RelayTokenIssuerOptions): IssueR
       return;
     }
     const at = options.now();
+    const { scopes, expiresAt } = tokenConstraints(
+      request,
+      consent.scopes,
+      at,
+      options.accessTokenTtlMs,
+    );
+    if (scopes.length === 0 || expiresAt <= at) {
+      return;
+    }
     const accessToken = mintCredential(CREDENTIAL_PREFIX.accessToken, options.random);
     const tokenHash = hashCredential(accessToken);
-    const expiresAt = at + options.accessTokenTtlMs;
     repos.tokens.insert({
       id: options.newId(),
       tokenHash,
@@ -97,24 +161,16 @@ export function createRelayTokenIssuer(options: RelayTokenIssuerOptions): IssueR
       replacedById: undefined,
       clientId,
       consentId: consent.id,
-      scopes: SCOPES,
+      scopes,
       resource,
       issuedAt: at,
       expiresAt,
       revokedAt: undefined,
       lastUsedAt: undefined,
+      relayNode: request.node,
     });
     const tokenId = tokenHash.slice(0, TOKEN_ID_LENGTH);
-    options.audit.record({
-      category: 'oauth',
-      action: 'token_issued',
-      outcome: 'ok',
-      operatorId: consent.operatorId,
-      clientId,
-      tokenPrefix: tokenId,
-      ip: request.ip,
-      details: { via: 'relay', node: request.node },
-    });
+    recordIssue(options, request, consent.operatorId, tokenId);
     return {
       clientId,
       tokenId,
@@ -123,7 +179,7 @@ export function createRelayTokenIssuer(options: RelayTokenIssuerOptions): IssueR
         access_token: accessToken,
         token_type: 'Bearer',
         expires_in: toSeconds(expiresAt - at),
-        scope: SCOPES.join(' '),
+        scope: scopes.join(' '),
         resource,
       },
     };

@@ -14,6 +14,7 @@ const call: CallItem = {
   clientId: 'agent',
   clientName: 'Agent',
   argumentsExcerpt: '{}',
+  callerTag: '',
 };
 
 const page = { calls: [call], older: { at: 42, id: 'row' } };

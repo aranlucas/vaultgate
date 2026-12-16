@@ -45,7 +45,8 @@ COPY src ./src
 # The grammars ship inside the semble-grammars wheel: nothing is downloaded. Each
 # library is extracted, checked against the wheel's SHA-256 and loaded once here,
 # so the server only ever reads the directory (`serve` verifies it again).
-RUN PYTHONPATH=/build/src /opt/venv/bin/python -m vaultgate_code.grammars \
+RUN PYTHONPATH=/build/src /opt/venv/bin/python -m vaultgate_code.json_runtime \
+  && PYTHONPATH=/build/src /opt/venv/bin/python -m vaultgate_code.grammars \
   --dest /opt/vaultgate-code/grammars
 
 FROM python:3.12-slim-bookworm@sha256:392307d22300de8b5986851a12d9176dfc0fc073e65bf6523ebd7dcbeb23564e AS runtime

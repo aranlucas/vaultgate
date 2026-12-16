@@ -12,6 +12,61 @@ import {
 import { CANARY } from '../../../test-support/vault-fixture.ts';
 
 describe('http_request through the MCP client SDK', () => {
+  it('caps expanded output and marks truncated source bodies even when redaction shrinks them', async () => {
+    const bodies = [
+      ['text/plain', 'a'.repeat(1010) + '/?token=x'],
+      ['text/plain', '/?token=destination-fixture' + 'a'.repeat(3000)],
+      [
+        'application/json',
+        JSON.stringify({ url: '/?token=destination-fixture' + 'a'.repeat(3000) }),
+      ],
+    ] as const;
+    for (const [media, body] of bodies) {
+      const fake = fakeTransport(() => text(200, body, { 'content-type': media }));
+      const { app, harness, issue } = createActionsApp({ runtime: httpConnectorOver(fake) });
+      await createHttpTarget(harness, {
+        policy: { redact_query_params: ['token'], max_output_bytes: 1024 },
+      });
+      const client = await connectSdkClient(app, { token: issue(['actions:http']) });
+      const result = await client.callTool({
+        name: 'http_request',
+        arguments: { target: 'api', method: 'GET', path: '/items' },
+      });
+      await client.close();
+      expect(result.isError).toBeFalsy();
+      expect(JSON.stringify(result)).not.toContain('destination-fixture');
+      expect(result.structuredContent).toMatchObject({ truncated: true });
+      const output = result.structuredContent as Record<string, unknown>;
+      expect(Buffer.byteLength(String(output['body']))).toBeLessThanOrEqual(1024);
+    }
+  });
+
+  it('masks destination-issued tokens before text and structured MCP output, retaining the output cap', async () => {
+    const response = JSON.stringify({
+      nested: [{ download_url: 'https://example.com/?token=destination-fixture&ref=kept' }],
+    });
+    const fake = fakeTransport(() => text(200, response, { 'content-type': 'application/json' }));
+    const { app, harness, issue } = createActionsApp({ runtime: httpConnectorOver(fake) });
+    await createHttpTarget(harness, {
+      policy: { redact_query_params: ['token'], max_output_bytes: 1024 },
+    });
+    const client = await connectSdkClient(app, { token: issue(['actions:http']) });
+    const result = await client.callTool({
+      name: 'http_request',
+      arguments: { target: 'api', method: 'GET', path: '/items' },
+    });
+    await client.close();
+    expect(result.isError).toBeFalsy();
+    expect(JSON.stringify(result)).not.toContain('destination-fixture');
+    expect(result.structuredContent).toMatchObject({
+      body: response.replace('destination-fixture', '[redacted:query]'),
+      truncated: false,
+      bytes: Buffer.byteLength(response),
+    });
+    const body = String((result.structuredContent as Record<string, unknown>)['body']);
+    expect(Buffer.byteLength(body)).toBeLessThanOrEqual(1024);
+  });
+
   it('ACT-40 a POST on a target that allows it runs at once, asking no one, and reaches the destination with the body and the credential', async () => {
     const fake = fakeTransport((request) => echoResponse(request, 201));
     const { app, harness, issue } = createActionsApp({ runtime: httpConnectorOver(fake) });

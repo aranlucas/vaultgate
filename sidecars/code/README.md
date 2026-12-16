@@ -8,7 +8,7 @@ it into a **snapshot**, builds [`semble`](https://github.com/MinishLab/semble) i
 `code_search`, `code_find_related` and `code_read`. It speaks the JSON protocol in
 [PROTOCOL.md](PROTOCOL.md) and nothing else.
 
-It is Python 3.12 with one runtime dependency, `semble` 0.6.1 (with `semble-grammars` 0.1.2,
+It is Python 3.12 with `semble` 0.6.1 (with `semble-grammars` 0.1.2,
 which `semble` requires, pinned beside it), used as a library
 (`SembleIndex.from_path`, `merge`, `search`, `find_related`, `save`, `load_from_disk` and
 `semble.utils`), never through `semble`'s MCP server or `SembleIndex.from_git`. The embedding
@@ -16,6 +16,32 @@ model is `minishlab/potion-code-16M-v2` at the revision pinned in
 [`model.json`](src/vaultgate_code/model.json). `semble` chunks source along its syntax tree with
 the tree-sitter grammars of `semble-grammars`, which the sidecar reads from a
 [grammars directory](#the-grammars-directory) prepared before it runs.
+
+## JSON dependency migration
+
+The sidecar pins `meteorjson[orjson]` 3.13.0 and excludes `orjson` from uv resolution, following
+the [orjson security advisory](https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/).
+Semble 0.6.1 and vicinity still import `orjson`; the extra's interpreter-startup import hook
+redirects those imports (including `orjson.orjson`) to meteorjson. The sidecar imports
+meteorjson directly. Export and install the complete lock with `--no-deps` as shown below:
+allowing pip to resolve Semble's original requirements would reinstall the vulnerable package.
+The suite checks fresh isolated interpreters with either dependency imported first and checks
+that no `orjson` distribution is installed; it also runs real builds, persisted-index reloads,
+spawned children and independent-process search parity. The runtime audit has no suppression.
+Every service boot, the image build and the systemd installer's staged-venv check also reject
+an installed `orjson` distribution or a legacy import that does not resolve to meteorjson.
+The installer checks before activation; a boot failure exits before loading the search engine.
+
+Protocol requests and responses use standard-library `json`, but that does not make the old
+dependency unexposed. Repository-controlled filenames, source chunks and token maps reach
+Semble's JSON index serialization in the build child and parsing on reload in the server.
+The sidecar receives no vault credentials and its sandbox limits network/process access;
+neither removes the risk from hostile repository content or persisted index data.
+
+This shim is temporary: meteorjson's announced security maintenance ends **31 May 2027**.
+Move to an upstream dependency stack without orjson, or another maintained serializer, before
+then. Semble 0.9.1 still declares orjson, so this migration keeps the reviewed engine version
+and its index format instead of changing search behavior at the same time.
 
 ## Security model
 

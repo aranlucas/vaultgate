@@ -88,7 +88,8 @@ bitwarden.com (US and EU), self-hosted Bitwarden and Vaultwarden.
 - **VAULT-10** Write tools trigger no sync; they poll `GET /object/item/<id>` every 100 ms until
   the new `revisionDate` (or, for trash, the `deletedDate`) is visible, bounded to 5 s, so a
   read-after-write is consistent. If the bound elapses the write has still succeeded, so the last
-  observed item is returned rather than an error.
+  observed item is returned rather than an error. A move to an organisation (MCP-20) polls
+  until the item reads with that organisation.
 - **VAULT-17** A `POST /sync` answered with something other than the JSON envelope (a protocol
   error) while `bw serve` is still running is retried once after 2 s before it is reported as a
   failed sync; a server-side sync can complete even when the reply is malformed. A protocol error
@@ -121,9 +122,10 @@ bitwarden.com (US and EU), self-hosted Bitwarden and Vaultwarden.
 | list folders     | `GET /list/object/folders`                                                                   |
 | list collections | `GET /list/object/collections`                                                               |
 | generate         | `GET /generate?length=&uppercase=&lowercase=&number=&special=&passphrase=&words=&separator=` |
-| create item      | `POST /object/item`                                                                          |
+| create item      | `POST /object/item` (with `organizationId` and `collectionIds` for an organisation item)     |
 | update item      | `PUT /object/item/{id}`                                                                      |
 | trash item       | `DELETE /object/item/{id}`                                                                   |
+| move item        | `POST /move/{id}/{organizationId}` with the collection ids as the JSON body                  |
 | create folder    | `POST /object/folder`                                                                        |
 | unlock / lock    | `POST /unlock`, `POST /lock`                                                                 |
 
@@ -147,6 +149,27 @@ bitwarden.com (US and EU), self-hosted Bitwarden and Vaultwarden.
   with the message `the vault did not answer within 60 s`, distinct from the message for a refused
   or reset connection, so a `bw serve` that stops answering can never leave an MCP request hanging
   with nothing logged or hold up shutdown, and the log tells a stalled child from one that is gone.
+- **VAULT-20** `bw serve` runs one call at a time. Every call (status, unlock, sync, reads and
+  writes) waits for the calls queued before it to finish, first come first served, and the
+  VAULT-16 bound covers the wait and the call together: a call still waiting when it elapses is
+  reported as that timeout and is never sent. The CLI writes its state file under a file lock with
+  a bounded retry, and a command that cannot take the lock in time makes the whole `bw serve`
+  process exit (`Lock file is already being held`), which VAULT-6 then has to restart; overlapping
+  commands are what lose that race, so vaultgate never sends two at once. The one exception is the
+  shutdown `POST /lock` (VAULT-7), sent at once beside any call in progress because the child is
+  stopped straight afterwards either way.
+- **VAULT-21** A status read (`VaultClient.status`, which the credential relay's `/status`, the
+  console and `vault_status` use) costs `bw serve` at most one `GET /status` every 5 s. While the
+  backend is not ready (VAULT-5) the answer is `unavailable` and nothing is sent. While it is
+  ready, one live answer is shared by every caller for 5 s, and a call already in flight is joined,
+  never repeated. An answer is never reused after the backend stops being ready, so a restart or
+  a reconfiguration always asks afresh. Status is what clients poll: every cloud session's
+  start-up waits on the relay's `/status` every 2 s per server. Bitwarden CLI 2026.9.0 re-reads
+  and re-parses its whole state file under the VAULT-20 file lock for every state access, about
+  60 ms each for a vault of 1,400 items. So a herd of polls kept that lock held almost all the
+  time: in-process state reads lost the race and `bw serve` exited, and polls that arrived during
+  the restart set off the next exit. Supervisor start-up keeps its own `GET /status` (VAULT-5),
+  which this does not touch.
 
 ## 5.5 Secret material in memory
 

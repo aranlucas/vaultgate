@@ -25,6 +25,8 @@ const FIELD_MESSAGES: Readonly<Record<string, string>> = {
     'One header name per line. authorization, cookie, host, content-length, transfer-encoding, ' +
     'user-agent, any proxy-* header and the header the credential occupies are never allowed.',
   'policy.response_headers': 'One header name per line; every other response header is dropped.',
+  'policy.redact_query_params':
+    'At most 100 non-empty query parameter names, each at most 256 characters.',
   'policy.max_body_bytes': 'The largest request body an agent may send, in bytes: 1 to 4194304.',
   'policy.follow_redirects':
     'Whether a redirect is followed; a redirect is re-checked against this policy before it is.',

@@ -10,6 +10,8 @@ import { isUtf8 } from 'node:buffer';
 import { isTlsErrorCode } from '../../../net/tls-error.ts';
 import { ActionError } from '../../errors.ts';
 
+import { redactQuery, redactQueryText } from './redact-query.ts';
+
 import type { HttpPolicy } from './schemas.ts';
 import type { ConnectorOutput } from '../connector.ts';
 
@@ -41,18 +43,34 @@ function isText(contentType: string | null, bytes: Buffer): boolean {
   return isTextual && isUtf8(bytes);
 }
 
-function visibleHeaders(headers: Headers, names: readonly string[]): Record<string, string> {
+function visibleHeaders(headers: Headers, policy: HttpPolicy): Record<string, string> {
   return Object.fromEntries(
-    names.flatMap((name) => {
+    policy.response_headers.flatMap((name) => {
       const value = headers.get(name);
-      return value === null ? [] : [[name, value] as const];
+      return value === null
+        ? []
+        : [[name, redactQueryText(value, policy.redact_query_params)] as const];
     }),
   );
 }
 
 /**
+ * ACT-52 may cut a UTF-8 sequence at the capture boundary. A textual prefix
+ * with at most three trailing bytes missing cannot safely bypass redaction
+ * as binary. Withhold that ambiguous capped body; genuine binary media types
+ * keep the existing base64 route.
+ */
+function isCutText(contentType: string | null, raw: Buffer, policy: HttpPolicy): boolean {
+  return (
+    policy.redact_query_params.length > 0 &&
+    raw.length > policy.max_output_bytes &&
+    [1, 2, 3].some((tail) => isText(contentType, raw.subarray(0, -tail)))
+  );
+}
+
+/**
  * The connector output before the engine scrubs it. The body goes to
- * `captured` exactly as it came off the wire, textual or not; the engine
+ * `captured` after optional query-value redaction for text; the engine
  * scrubs it, cuts it at the limit and sets `truncated` (ACT-52). A body that
  * is not text is named in `base64`, so the engine encodes it after scrubbing
  * its bytes and what the agent receives still decodes. Encoding here would
@@ -62,11 +80,29 @@ function visibleHeaders(headers: Headers, names: readonly string[]): Record<stri
 export function toOutput(response: Response, raw: Buffer, policy: HttpPolicy): ConnectorOutput {
   const result = {
     status: response.status,
-    headers: visibleHeaders(response.headers, policy.response_headers),
+    headers: visibleHeaders(response.headers, policy),
     bytes: raw.length,
   };
+  if (
+    !isText(response.headers.get('content-type'), raw) &&
+    isCutText(response.headers.get('content-type'), raw, policy)
+  ) {
+    return {
+      result: { ...result, truncated: true },
+      captured: { body: Buffer.from('[redacted:query]') },
+    };
+  }
   if (isText(response.headers.get('content-type'), raw)) {
-    return { result, captured: { body: raw } };
+    return {
+      result: {
+        ...result,
+        ...(policy.redact_query_params.length > 0 &&
+          raw.length > policy.max_output_bytes && { truncated: true }),
+      },
+      captured: {
+        body: redactQuery(raw, response.headers.get('content-type'), policy.redact_query_params),
+      },
+    };
   }
   return {
     result: { ...result, body_encoding: 'base64' },

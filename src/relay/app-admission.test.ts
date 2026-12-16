@@ -112,7 +112,7 @@ describe('relay admission', () => {
     expect(limited.status).toBe(429);
     expect(limited.headers.get('retry-after')).toBe('1');
     expect(await limited.json()).toStrictEqual({ success: false, message: 'Too many requests.' });
-    nodes.current = { ...PEER, node: 'sandbox-2.example.ts.net' };
+    nodes.current = { ...PEER, nodeId: 'n-test-2', node: 'sandbox-2.example.ts.net' };
     expect(await relayStatus(harness, '/status')).toBe(200);
     nodes.current = PEER;
     harness.advance(60_000);

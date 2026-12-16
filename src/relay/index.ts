@@ -4,6 +4,7 @@
  * credential's value in process. Composition builds it only when a listen
  * address is configured (RELAY-1) and serves it on its own listener.
  */
+import { fileRegistrations } from '../auth/relay-registration.ts';
 import { createLocalHttp, type LocalRequestFunction } from '../net/local-http.ts';
 
 import { createRelayApp, type RelayApp } from './app.ts';
@@ -46,6 +47,10 @@ export interface RelayOptions {
 export function createRelay(options: RelayOptions): RelayApp {
   const localApi = createLocalHttp(`unix:${options.config.tailscaleSocket}`, options.request);
   return createRelayApp({
+    registrations: fileRegistrations(
+      options.config.registrationMode ?? 'enforce',
+      options.config.registrationsFile,
+    ),
     listen: options.listen,
     tags: options.config.tags,
     scope: createScope(options.config.collections, options.config.items, options.config.allItems),

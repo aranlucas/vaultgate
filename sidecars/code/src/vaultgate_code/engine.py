@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import orjson
+import meteorjson
 import semble
 import semble.chunking.core as semble_chunking
 import semble.index.index as semble_index
@@ -151,10 +151,10 @@ def build_variant(tree: str, out: str, content: Sequence[str]) -> tuple[int, int
 
 def _scrub_metadata(path: Path) -> None:
     """Drop the host paths `save()` records: the tree it read and the model directory."""
-    metadata = orjson.loads(path.read_bytes())
+    metadata = meteorjson.loads(path.read_bytes())
     metadata["root_path"] = None
     metadata["model_path"] = "pinned"
-    path.write_bytes(orjson.dumps(metadata))
+    path.write_bytes(meteorjson.dumps(metadata))
 
 
 def load_variant(directory: str) -> SembleIndex:

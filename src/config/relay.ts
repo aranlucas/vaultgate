@@ -17,6 +17,11 @@ export interface RelayListen {
 
 export interface RelayConfig {
   /**
+  RELAY-19: default deny; log-only is an explicit migration setting.
+  */
+  readonly registrationMode?: 'log-only' | 'enforce';
+  readonly registrationsFile?: string | undefined;
+  /**
   Where the relay listens; `undefined` means it is off.
   */
   readonly listen: RelayListen | undefined;

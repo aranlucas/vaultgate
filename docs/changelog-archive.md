@@ -2,7 +2,8 @@
 
 Earlier entries from [`../CHANGELOG.md`](../CHANGELOG.md), kept verbatim. The current changelog
 holds the recent releases; this file holds 0.1.0-rc.1 to 0.1.0-rc.9, so neither file grows past
-the repository's 64 KiB file gate.
+the repository's 64 KiB file gate. Later releases that left the changelog are in
+[`changelog-archive-2.md`](changelog-archive-2.md).
 
 ## [0.1.0-rc.9] - 2026-09-24
 
